@@ -5,3 +5,4 @@ uvicorn
 python-dotenv
 supabase
 google-genai
+google-genai
