@@ -10,22 +10,18 @@ from google.genai import types
 from services.supabase_client import supabase
 
 router = APIRouter(prefix="/guidance", tags=["AI Guidance"])
-FALLBACK_MODELS = ["gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.5-flash-lite"]
+FALLBACK_MODELS = ["gemini-3.5-flash-lite", "gemini-3.5-flash-lite", "gemini-3.5-flash-lite"]
 
 def generate_with_fallback(client, model="gemini-3.5-flash-lite", contents=None, config=None):
-    models_to_try = [model] + [m for m in FALLBACK_MODELS if m != model]
-    last_err = None
-    for idx, model_name in enumerate(models_to_try):
+    for attempt in range(3):
         try:
-            return client.models.generate_content(model=model_name, contents=contents, config=config)
+            return client.models.generate_content(model=model, contents=contents, config=config)
         except Exception as err:
-            last_err = err
             err_str = str(err)
-            if ("503" in err_str or "UNAVAILABLE" in err_str or "429" in err_str) and idx < len(models_to_try) - 1:
-                time.sleep(1.5)
+            if ("503" in err_str or "UNAVAILABLE" in err_str or "429" in err_str) and attempt < 2:
+                time.sleep(1.5 * (attempt + 1))
                 continue
             raise
-    raise last_err
 
 class ChatRequest(BaseModel):
     message: str
