@@ -301,16 +301,6 @@ export default function App() {
   const [toast, setToast] = useState('')
   const [backendStatus, setBackendStatus] = useState('Checking...')
 
-  const [isSidebarOpen, setIsSidebarOpen] = useState(() => (typeof window !== "undefined" ? window.innerWidth > 768 : true))
-  const [counsellingMode, setCounsellingMode] = useState("text")
-  const [avatarGender, setAvatarGender] = useState("ananya")
-  const [avatarVoiceOn, setAvatarVoiceOn] = useState(true)
-  const [isSpeaking, setIsSpeaking] = useState(false)
-  const [attachedFile, setAttachedFile] = useState(null)
-  const [showProfileView, setShowProfileView] = useState(false)
-  const [allUserSessions, setAllUserSessions] = useState([])
-  const fileInputRef = useRef(null)
-
   // Core Counsellor States
   const [activeCounsellingField, setActiveCounsellingField] = useState(null)
   // activeTool: 'chat' | 'strategy' | 'analyzer' | 'stock' | 'roleplay' | 'calculator' | 'study-planner' | 'career-gap' | 'habits' | 'reframe'
@@ -383,128 +373,10 @@ export default function App() {
   const [reframeThought, setReframeThought] = useState('')
   const [reframeSituation, setReframeSituation] = useState('')
 
-  const openProfileDashboard = async () => {
-    if (!user) { openAuth("login"); return }
-    setShowProfileView(true)
-    try {
-      const [sRes, fRes, gRes] = await Promise.all([
-        fetch(`${API_URL}/guidance/sessions/${user.id}/student`).then((r) => r.json()).catch(() => ({ sessions: [] })),
-        fetch(`${API_URL}/guidance/sessions/${user.id}/founder`).then((r) => r.json()).catch(() => ({ sessions: [] })),
-        fetch(`${API_URL}/guidance/sessions/${user.id}/growth`).then((r) => r.json()).catch(() => ({ sessions: [] })),
-      ])
-      setAllUserSessions([
-        ...(sRes.sessions || []).map((x) => ({ ...x, fieldLabel: "Career & Student Guidance", fieldId: "student" })),
-        ...(fRes.sessions || []).map((x) => ({ ...x, fieldLabel: "Business Guidance", fieldId: "founder" })),
-        ...(gRes.sessions || []).map((x) => ({ ...x, fieldLabel: "Self-Development", fieldId: "growth" })),
-      ])
-    } catch { setAllUserSessions([]) }
-  }
-
-  const speakAvatarText = (text) => {
-    if (!avatarVoiceOn || typeof window === "undefined" || !("speechSynthesis" in window)) return
-    window.speechSynthesis.cancel()
-    const utter = new SpeechSynthesisUtterance(text.replace(/[*#_`]/g, ""))
-    utter.lang = "en-IN"
-    utter.pitch = avatarGender === "ananya" ? 1.15 : 0.92
-    utter.onstart = () => setIsSpeaking(true)
-    utter.onend = () => setIsSpeaking(false)
-    utter.onerror = () => setIsSpeaking(false)
-    window.speechSynthesis.speak(utter)
-  }
-
-  const handleFileAttach = (e) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-    const reader = new FileReader()
-    reader.onload = () => {
-      const content = typeof reader.result === "string" ? reader.result.slice(0, 3500) : ""
-      setAttachedFile({ name: file.name, type: file.type, textSnippet: content })
-      say(`Attached: ${file.name}`)
-    }
-    if (file.type.startsWith("text/") || /\.(txt|md|csv|json|py|js|html)$/i.test(file.name)) {
-      reader.readAsText(file)
-    } else {
-      setAttachedFile({ name: file.name, type: file.type, textSnippet: "" })
-      say(`Attached: ${file.name}`)
-    }
-    e.target.value = ""
-  }
-
   const say = (m) => { setToast(m); setTimeout(() => setToast(''), 3000) }
   const nav = (id) => {
     setMenu(false)
-    const displayUserName = user?.user_metadata?.full_name || user?.full_name || (user?.email ? user.email.split("@")[0].replace(/[._]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : "Guest User")
-  const userInitial = (displayUserName || "P").charAt(0).toUpperCase()
-  const totalRoadmapSteps = roadmap?.steps?.length || 0
-  const completedRoadmapSteps = roadmap?.steps?.filter((st) => st.status === "completed").length || 0
-  const completionPct = totalRoadmapSteps > 0 ? Math.round((completedRoadmapSteps / totalRoadmapSteps) * 100) : 0
-  const mentorDisplayName = avatarGender === "ananya" ? "Ananya" : "Aarav"
-  const latestAiMessage = [...messages].reverse().find((m) => m.role === "ai")?.text
-  const avatarCaptionText = latestAiMessage || `Hello! I am ${mentorDisplayName}, your Pathway Mentor. How can I guide you today?`
-
-  if (showProfileView && user) {
-    return (
-      <div style={{ minHeight: "100vh", background: "#F3EFE6", padding: "24px 16px", display: "flex", justifyContent: "center", alignItems: "flex-start", color: "#1E2422" }}>
-        <div style={{ maxWidth: "820px", width: "100%", background: "#FFFFFF", borderRadius: "24px", padding: "28px", boxShadow: "0 10px 34px rgba(17, 45, 43, 0.08)", border: "1px solid rgba(23, 74, 72, 0.12)", display: "flex", flexDirection: "column", gap: "20px" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px" }}>
-            <button type="button" onClick={() => setShowProfileView(false)} style={{ background: "none", border: "none", color: "#174A48", fontSize: "14px", fontWeight: 600, cursor: "pointer", padding: 0 }}>← Back to Chat</button>
-            <button type="button" onClick={() => nav("services")} style={{ background: "#FAF8F3", border: "1px solid #174A48", color: "#174A48", borderRadius: "999px", padding: "7px 16px", fontSize: "13px", fontWeight: 600, cursor: "pointer" }}>Explore Services</button>
-          </div>
-          <div style={{ background: "#FAF8F3", borderRadius: "18px", padding: "20px", border: "1px solid rgba(23, 74, 72, 0.12)", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "14px" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-              <div style={{ width: "56px", height: "56px", borderRadius: "50%", background: "#174A48", color: "#D6B779", fontSize: "22px", fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center" }}>{userInitial}</div>
-              <div>
-                <h2 style={{ fontFamily: "Georgia, serif", fontSize: "22px", margin: 0, color: "#142624" }}>{displayUserName}</h2>
-                <div style={{ fontSize: "13px", color: "#5F6966", margin: "3px 0 6px" }}>{user.email}</div>
-                <span style={{ display: "inline-block", background: "#E8F4F2", color: "#174A48", fontSize: "11px", fontWeight: 700, padding: "3px 10px", borderRadius: "999px" }}>Active Counseling Profile</span>
-              </div>
-            </div>
-            <button type="button" onClick={handleLogout} style={{ background: "#FFFFFF", border: "1px solid rgba(176, 58, 46, 0.35)", color: "#B03A2E", borderRadius: "10px", padding: "9px 16px", fontSize: "13px", fontWeight: 600, cursor: "pointer" }}>Logout Account</button>
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "14px" }}>
-            <div style={{ background: "#FAF8F3", borderRadius: "16px", padding: "18px", border: "1px solid rgba(23, 74, 72, 0.1)" }}>
-              <div style={{ fontSize: "12px", color: "#5F6966", fontWeight: 600 }}>Total Counseling Chats</div>
-              <div style={{ fontSize: "28px", fontWeight: 700, color: "#174A48", marginTop: "6px" }}>{allUserSessions.length}</div>
-            </div>
-            <div style={{ background: "#FAF8F3", borderRadius: "16px", padding: "18px", border: "1px solid rgba(23, 74, 72, 0.1)" }}>
-              <div style={{ fontSize: "12px", color: "#5F6966", fontWeight: 600 }}>Roadmap Tasks Done</div>
-              <div style={{ fontSize: "28px", fontWeight: 700, color: "#174A48", marginTop: "6px" }}>{completedRoadmapSteps}/{totalRoadmapSteps}</div>
-            </div>
-            <div style={{ background: "#FAF8F3", borderRadius: "16px", padding: "18px", border: "1px solid rgba(23, 74, 72, 0.1)" }}>
-              <div style={{ fontSize: "12px", color: "#5F6966", fontWeight: 600 }}>Overall Completion</div>
-              <div style={{ fontSize: "28px", fontWeight: 700, color: "#174A48", marginTop: "6px" }}>{completionPct}%</div>
-            </div>
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "16px" }}>
-            <div style={{ background: "#FAF8F3", borderRadius: "18px", padding: "20px", border: "1px solid rgba(23, 74, 72, 0.1)" }}>
-              <h3 style={{ fontFamily: "Georgia, serif", fontSize: "17px", color: "#174A48", margin: "0 0 14px" }}>Sessions by Counselor</h3>
-              <div style={{ display: "flex", flexDirection: "column", gap: "12px", fontSize: "14px" }}>
-                <div style={{ display: "flex", justifyContent: "space-between" }}><span>Student & Career Guidance</span><strong>{allUserSessions.filter((s) => s.fieldId === "student").length}</strong></div>
-                <div style={{ display: "flex", justifyContent: "space-between" }}><span>Business Guidance</span><strong>{allUserSessions.filter((s) => s.fieldId === "founder").length}</strong></div>
-                <div style={{ display: "flex", justifyContent: "space-between" }}><span>Self-Development</span><strong>{allUserSessions.filter((s) => s.fieldId === "growth").length}</strong></div>
-              </div>
-            </div>
-            <div style={{ background: "#FAF8F3", borderRadius: "18px", padding: "20px", border: "1px solid rgba(23, 74, 72, 0.1)" }}>
-              <h3 style={{ fontFamily: "Georgia, serif", fontSize: "17px", color: "#174A48", margin: "0 0 14px" }}>Recent Activity</h3>
-              {allUserSessions.length === 0 ? <p style={{ fontSize: "13px", color: "#5F6966", margin: 0 }}>No counseling chats yet.</p> : (
-                <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                  {allUserSessions.slice(0, 5).map((act) => (
-                    <div key={act.session_id} onClick={async () => { setShowProfileView(false); setActiveCounsellingField(act.fieldId); await fetchSessionsList(user.id, act.fieldId); await loadSessionMessages(act.session_id) }} style={{ background: "#FFFFFF", borderRadius: "10px", padding: "10px 12px", border: "1px solid rgba(23, 74, 72, 0.08)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", cursor: "pointer", fontSize: "13px" }}>
-                      <span style={{ fontWeight: 600, color: "#142624", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{act.title}</span>
-                      <span style={{ fontSize: "11px", color: "#6E7572", flexShrink: 0 }}>{act.fieldLabel}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-        {toast && <div className="toast" role="status">{toast}</div>}
-      </div>
-    )
-  }
-
-  if (activeCounsellingField) {
+    if (activeCounsellingField) {
       setActiveCounsellingField(null)
       window.history.pushState(null, '', '/')
       setTimeout(() => go(id), 60)
@@ -1107,14 +979,11 @@ export default function App() {
   }
 
   const submitMessageToCounsellor = async (textToSend) => {
-    const rawText = textToSend.trim()
-    if ((!rawText && !attachedFile) || chatLoading || !activeCounsellingField) return
-    const fileNote = attachedFile ? `\n📎 Attached File: ${attachedFile.name}${attachedFile.textSnippet ? `\nFile Content:\n${attachedFile.textSnippet}` : ""}` : ""
-    const displayMsg = rawText || `Uploaded file: ${attachedFile.name}`
-    const text = `${rawText || "Please review my attached file and guide me."}${fileNote}`
+    const text = textToSend.trim()
+    if (!text || chatLoading || !activeCounsellingField) return
 
     setActiveTool('chat')
-    setMessages((prev) => [...prev, { role: 'user', text: attachedFile ? `${displayMsg} (📎 ${attachedFile.name})` : displayMsg }]); setAttachedFile(null)
+    setMessages((prev) => [...prev, { role: 'user', text }])
     setChatInput('')
     setChatLoading(true)
 
@@ -1139,7 +1008,6 @@ export default function App() {
         text: b,
       }))
       setMessages((prev) => [...prev, ...aiBubbles])
-      if (counsellingMode === "avatar") speakAvatarText(aiBubbles.map((b) => b.text).join(" "))
 
       if (data.roadmap && Array.isArray(data.roadmap.steps) && data.roadmap.steps.length > 0) {
         setRoadmap(data.roadmap)
@@ -1270,18 +1138,14 @@ export default function App() {
       }}>
         {/* 1. LEFT DARK SIDEBAR */}
         <aside style={{
-          width: isSidebarOpen ? "260px" : "0px",
-          minWidth: isSidebarOpen ? "245px" : "0px",
-          background: "#111918",
-          color: "#EAE6DD",
-          display: "flex",
-          flexDirection: "column",
-          padding: isSidebarOpen ? "20px 14px" : "0px",
-          borderRight: isSidebarOpen ? "1px solid rgba(255,255,255,0.08)" : "none",
-          overflow: "hidden",
-          opacity: isSidebarOpen ? 1 : 0,
-          transition: "all 0.25s ease",
-          flexShrink: 0
+          width: '260px',
+          minWidth: '235px',
+          background: '#111918',
+          color: '#EAE6DD',
+          display: 'flex',
+          flexDirection: 'column',
+          padding: '20px 14px',
+          borderRight: '1px solid rgba(255,255,255,0.08)'
         }}>
           <div style={{ fontFamily: 'Georgia, serif', fontSize: '22px', fontWeight: 700, color: '#D6B779', marginBottom: '16px', paddingLeft: '4px' }}>
             Pathway AI
@@ -1413,35 +1277,21 @@ export default function App() {
           >
             ← Back to Pathway
           </button>
-          {user && (
-            <button type="button" onClick={openProfileDashboard} style={{ marginTop: "10px", width: "100%", padding: "10px", borderRadius: "12px", background: "rgba(214, 183, 121, 0.12)", border: "1px solid rgba(214, 183, 121, 0.28)", display: "flex", alignItems: "center", gap: "10px", cursor: "pointer", textAlign: "left" }}>
-              <div style={{ width: "34px", height: "34px", borderRadius: "50%", background: "#D6B779", color: "#111918", fontWeight: 700, fontSize: "14px", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>{userInitial}</div>
-              <div style={{ overflow: "hidden" }}>
-                <div style={{ fontSize: "13px", fontWeight: 700, color: "#FFFFFF", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{displayUserName}</div>
-                <div style={{ fontSize: "11px", color: "#D6B779", whiteSpace: "nowrap" }}>View Profile & Progress</div>
-              </div>
-            </button>
-          )}
         </aside>
 
         {/* 2. CENTER WORKSPACE */}
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', height: '100vh', background: '#F3EFE6', minWidth: 0 }}>
           <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 24px', borderBottom: '1px solid rgba(30, 36, 34, 0.08)', gap: '12px', flexWrap: 'wrap' }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-              <button type="button" onClick={() => setIsSidebarOpen((p) => !p)} title="Toggle Sidebar" style={{ width: "36px", height: "36px", borderRadius: "9px", border: "1px solid rgba(23,74,72,0.22)", background: "#FFFFFF", color: "#174A48", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", flexShrink: 0 }}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M9 3v18" /></svg>
-              </button>
-              <div>
-                <div style={{ fontFamily: "Georgia, serif", fontSize: "18px", fontWeight: 700, color: "#174A48" }}>{activeService.shortLabel}</div>
-                <div style={{ fontSize: "11px", color: "#6E7572" }}>1-on-1 Interactive Counselling · Powered by Pathway AI</div>
+            <div>
+              <div style={{ fontFamily: 'Georgia, serif', fontSize: '19px', fontWeight: 700, color: '#174A48' }}>
+                {activeService.shortLabel}
+              </div>
+              <div style={{ fontSize: '12px', color: '#6E7572' }}>
+                1-on-1 Interactive Counselling · Powered by Pathway AI
               </div>
             </div>
 
-            <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-              <div style={{ display: "inline-flex", background: "#E8E2D5", padding: "3px", borderRadius: "999px", fontSize: "12px" }}>
-                <button type="button" onClick={() => { setCounsellingMode("text"); setActiveTool("chat") }} style={{ border: "none", borderRadius: "999px", padding: "5px 11px", background: counsellingMode === "text" ? "#174A48" : "transparent", color: counsellingMode === "text" ? "#FFFFFF" : "#1E2422", fontWeight: 600, cursor: "pointer" }}>Text Counselling</button>
-                <button type="button" onClick={() => { setCounsellingMode("avatar"); setActiveTool("chat") }} style={{ border: "none", borderRadius: "999px", padding: "5px 11px", background: counsellingMode === "avatar" ? "#174A48" : "transparent", color: counsellingMode === "avatar" ? "#FFFFFF" : "#1E2422", fontWeight: 600, cursor: "pointer" }}><span style={{ color: "#D6B779" }}>●</span> Live Avatar Mentor</button>
-              </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               <div style={{ display: 'inline-flex', background: '#E8E2D5', padding: '3px', borderRadius: '999px', fontSize: '12px' }}>
                 <button type="button" onClick={() => setPersona('empathetic')} style={{ border: 'none', borderRadius: '999px', padding: '5px 11px', background: persona === 'empathetic' ? '#174A48' : 'transparent', color: persona === 'empathetic' ? '#FFFFFF' : '#1E2422', fontWeight: 600, cursor: 'pointer' }}>
                   Empathetic Listener
@@ -1459,51 +1309,7 @@ export default function App() {
 
           <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', padding: '20px 24px' }}>
             {/* BUSINESS TOOL 4: SCENARIO SIMULATOR (ROLEPLAY) */}
-                        {counsellingMode === "avatar" && activeTool === "chat" ? (
-              <div style={{ maxWidth: "640px", width: "100%", margin: "auto", background: "linear-gradient(160deg, #174A48 0%, #112D2B 100%)", borderRadius: "22px", padding: "20px", color: "#F7F5F0", boxShadow: "0 14px 36px rgba(17, 45, 43, 0.22)", border: "1px solid rgba(214, 183, 121, 0.35)", display: "flex", flexDirection: "column", alignItems: "center", gap: "14px" }}>
-                <div style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                  <span style={{ background: "rgba(255,255,255,0.12)", padding: "4px 10px", borderRadius: "999px", fontSize: "11px", fontWeight: 700, color: "#D6B779" }}>● {isSpeaking ? "SPEAKING..." : chatLoading ? "THINKING..." : "LIVE READY"}</span>
-                  <div style={{ display: "inline-flex", background: "rgba(0,0,0,0.28)", padding: "3px", borderRadius: "999px", fontSize: "12px" }}>
-                    <button type="button" onClick={() => setAvatarGender("ananya")} style={{ border: "none", borderRadius: "999px", padding: "4px 12px", background: avatarGender === "ananya" ? "#D6B779" : "transparent", color: avatarGender === "ananya" ? "#112D2B" : "#EAE6DD", fontWeight: 700, cursor: "pointer" }}>Ananya (She)</button>
-                    <button type="button" onClick={() => setAvatarGender("aarav")} style={{ border: "none", borderRadius: "999px", padding: "4px 12px", background: avatarGender === "aarav" ? "#D6B779" : "transparent", color: avatarGender === "aarav" ? "#112D2B" : "#EAE6DD", fontWeight: 700, cursor: "pointer" }}>Aarav (He)</button>
-                  </div>
-                  <button type="button" onClick={() => setAvatarVoiceOn((v) => !v)} style={{ border: "1px solid rgba(214,183,121,0.4)", borderRadius: "999px", padding: "4px 10px", background: "rgba(255,255,255,0.1)", color: "#F7F5F0", fontSize: "12px", fontWeight: 600, cursor: "pointer" }}>{avatarVoiceOn ? "🔊 On" : "🔇 Off"}</button>
-                </div>
-                <div style={{ width: "124px", height: "124px", borderRadius: "50%", border: isSpeaking ? "3px solid #D6B779" : "2px solid rgba(214, 183, 121, 0.55)", background: "#225855", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-                  {avatarGender === "ananya" ? (
-                    <svg viewBox="0 0 120 120" width="116" height="116">
-                      <circle cx="60" cy="60" r="58" fill="#1E4E4B" />
-                      <path d="M27 56 C27 24, 93 24, 93 56 L96 112 L24 112 Z" fill="#F7F5F0" stroke="#D6B779" strokeWidth="1.8" />
-                      <path d="M35 54 C35 30, 85 30, 85 54 C85 74, 74 84, 60 84 C46 84, 35 74, 35 54 Z" fill="#E8E1D3" />
-                      <path d="M26 112 C34 86, 86 86, 94 112 Z" fill="#D6B779" />
-                      <path d="M36 86 Q60 98 84 86 L88 112 L32 112 Z" fill="#F7F5F0" />
-                      <ellipse cx="60" cy="54" rx="18" ry="21" fill="#F6CFAF" />
-                      <circle cx="52" cy="53" r="2.3" fill="#1E2422" />
-                      <circle cx="68" cy="53" r="2.3" fill="#1E2422" />
-                      <path d={isSpeaking ? "M54 64 Q60 70 66 64 Q60 60 54 64 Z" : "M53 64 Q60 69 67 64"} stroke="#8C3B3B" strokeWidth="2.2" fill={isSpeaking ? "#8C3B3B" : "none"} strokeLinecap="round" />
-                    </svg>
-                  ) : (
-                    <svg viewBox="0 0 120 120" width="116" height="116">
-                      <circle cx="60" cy="60" r="58" fill="#1E4E4B" />
-                      <path d="M24 112 C30 86, 90 86, 96 112 Z" fill="#D6B779" />
-                      <ellipse cx="60" cy="54" rx="20" ry="23" fill="#EFC29C" />
-                      <path d="M39 49 C39 30, 81 30, 81 49 C78 39, 42 39, 39 49 Z" fill="#1B1B1E" />
-                      <circle cx="52" cy="53" r="2.3" fill="#1E2422" />
-                      <circle cx="68" cy="53" r="2.3" fill="#1E2422" />
-                      <path d={isSpeaking ? "M54 64 Q60 70 66 64 Q60 60 54 64 Z" : "M53 64 Q60 69 67 64"} stroke="#7A3535" strokeWidth="2.2" fill={isSpeaking ? "#7A3535" : "none"} strokeLinecap="round" />
-                    </svg>
-                  )}
-                </div>
-                <div style={{ textAlign: "center" }}>
-                  <h2 style={{ fontFamily: "Georgia, serif", fontSize: "21px", margin: 0, color: "#FFFFFF" }}>{mentorDisplayName} · Your Pathway Mentor</h2>
-                  <p style={{ fontSize: "12px", color: "#D6B779", margin: "4px 0 0" }}>Tap the mic below to speak directly or type your question</p>
-                </div>
-                <div style={{ width: "100%", background: "rgba(255, 255, 255, 0.08)", border: "1px solid rgba(214, 183, 121, 0.25)", borderRadius: "14px", padding: "14px 16px", maxHeight: "160px", overflowY: "auto" }}>
-                  <div style={{ fontSize: "10px", fontWeight: 700, letterSpacing: "0.08em", color: "#D6B779", marginBottom: "5px" }}>LIVE CAPTIONS</div>
-                  <div style={{ fontSize: "14px", lineHeight: "1.55", color: "#F7F5F0", whiteSpace: "pre-wrap" }}><FormatMessage text={avatarCaptionText} /></div>
-                </div>
-              </div>
-            ) : isBusiness && activeTool === 'roleplay' ? (
+            {isBusiness && activeTool === 'roleplay' ? (
               <div style={{ maxWidth: '680px', width: '100%', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
                   <div>
@@ -2174,8 +1980,6 @@ export default function App() {
                 onSubmit={handleSendChat}
                 style={{ maxWidth: '680px', margin: '0 auto', display: 'flex', alignItems: 'center', gap: '8px', background: '#FAF8F3', border: '1px solid rgba(30, 36, 34, 0.14)', borderRadius: '16px', padding: '8px 10px 8px 16px', boxShadow: '0 4px 16px rgba(0, 0, 0, 0.04)' }}
               >
-                <input ref={fileInputRef} type="file" accept=".pdf,.txt,.md,.csv,.json,.doc,.docx,image/*" onChange={handleFileAttach} style={{ display: "none" }} />
-                <button type="button" onClick={() => fileInputRef.current?.click()} title="Upload file" style={{ width: "36px", height: "36px", borderRadius: "10px", border: "1px solid rgba(23,74,72,0.2)", background: "#FFFFFF", color: "#174A48", fontSize: "16px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>📎</button>
                 <input
                   type="text"
                   value={chatInput}
@@ -2429,7 +2233,7 @@ export default function App() {
         <section className="sec soft" id="progress">
           <div className="wrap">
             <h2 className="rv">A peek at your progress</h2>
-            
+            <p className="note rv">Sample data for demonstration only. Nothing here is real or saved.</p>
             <div className="prog">
               <div className="rings">{RINGS.map(([v, l, c]) => <Ring key={l} v={v} label={l} color={c} />)}</div>
               <div className="goals rv">
@@ -2483,12 +2287,12 @@ export default function App() {
         <section className="sec lav" id="stories">
           <div className="wrap">
             <h2 className="rv">Stories from our community</h2>
-            
+            <p className="note rv">Demo content: sample testimonials written for this prototype, not real users.</p>
             <div className="quotes">
               {QUOTES.map(([n, r, q], i) => (
                 <figure className="quote rv" style={{ '--d': i * 0.12 + 's' }} key={n}>
                   <blockquote>{q}</blockquote>
-                  <figcaption><b>{n}</b><span>{r}</span></figcaption>
+                  <figcaption><b>{n}</b><span>{r} · sample</span></figcaption>
                 </figure>
               ))}
             </div>
