@@ -1880,7 +1880,7 @@ export default function App() {
                   </button>
                 </form>
               </div>
-{isGrowth && activeTool === 'habits' ? (
+    ) : isGrowth && activeTool === 'habits' ? (
     <form onSubmit={handleGenerateRoutine} style={{ maxWidth: '640px', width: '100%', margin: '8px auto', background: '#FFFFFF', borderRadius: '22px', padding: '24px', border: '1px solid rgba(23, 74, 72, 0.14)', boxShadow: '0 10px 30px rgba(17, 45, 43, 0.07)', display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span style={{ background: '#E8F4F2', color: '#174A48', fontSize: '11px', fontWeight: 700, padding: '4px 10px', borderRadius: '999px' }}>INTERACTIVE SELF-DEVELOPMENT TOOL</span>
