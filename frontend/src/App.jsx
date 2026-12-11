@@ -305,14 +305,16 @@ export default function App() {
   const [avatarGender, setAvatarGender] = useState('ananya')
   const [avatarVoiceOn, setAvatarVoiceOn] = useState(true)
   const [isSpeaking, setIsSpeaking] = useState(false)
+  const [mouthOpen, setMouthOpen] = useState(false)
+  const mouthTimerRef = useRef(null)
   const [isSidebarOpen, setIsSidebarOpen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 768 : true))
   const [attachedFile, setAttachedFile] = useState(null)
   const [showProfileView, setShowProfileView] = useState(false)
   const [allUserSessions, setAllUserSessions] = useState([])
   const fileInputRef = useRef(null)
+
   // Core Counsellor States
   const [activeCounsellingField, setActiveCounsellingField] = useState(null)
-  // activeTool: 'chat' | 'strategy' | 'analyzer' | 'stock' | 'roleplay' | 'calculator' | 'study-planner' | 'career-gap' | 'habits' | 'reframe'
   const [activeTool, setActiveTool] = useState('chat')
   const [sessions, setSessions] = useState([])
   const [activeSessionId, setActiveSessionId] = useState(null)
@@ -350,7 +352,7 @@ export default function App() {
   const [stockAiLoading, setStockAiLoading] = useState(false)
 
   // Business Tool 4: Scenario Roleplay Simulator States
-  const [roleplayScenario, setRoleplayScenario] = useState('customer') // 'customer' | 'investor' | 'supplier'
+  const [roleplayScenario, setRoleplayScenario] = useState('customer')
   const [roleplayContext, setRoleplayContext] = useState('')
   const [roleplayStarted, setRoleplayStarted] = useState(false)
   const [roleplayMessages, setRoleplayMessages] = useState([])
@@ -377,6 +379,7 @@ export default function App() {
   const [aptitudeAnswers, setAptitudeAnswers] = useState({})
   const [aptitudeStep, setAptitudeStep] = useState(0)
   const [aptitudeResult, setAptitudeResult] = useState(null)
+
   // Self-Development Tools States
   const [habits, setHabits] = useState([])
   const [habitsLoading, setHabitsLoading] = useState(false)
@@ -394,9 +397,29 @@ export default function App() {
   const [confidenceTimeline, setConfidenceTimeline] = useState('14 Days')
   const [confidenceRating, setConfidenceRating] = useState(2)
 
+  const stopAvatarSpeech = () => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel()
+    }
+    if (mouthTimerRef.current) {
+      clearInterval(mouthTimerRef.current)
+      mouthTimerRef.current = null
+    }
+    setIsSpeaking(false)
+    setMouthOpen(false)
+  }
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.getVoices()
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices()
+    }
+    return () => stopAvatarSpeech()
+  }, [])
+
   const speakAvatarText = (text) => {
     if (!avatarVoiceOn || typeof window === 'undefined' || !('speechSynthesis' in window)) return
-    window.speechSynthesis.cancel()
+    stopAvatarSpeech()
     const cleanText = String(text || '').replace(/[*#`]/g, '').trim()
     if (!cleanText) return
 
@@ -430,9 +453,19 @@ export default function App() {
         utter.rate = 1.0
       }
 
-      utter.onstart = () => setIsSpeaking(true)
-      utter.onend = () => setIsSpeaking(false)
-      utter.onerror = () => setIsSpeaking(false)
+      const startMouth = () => {
+        setIsSpeaking(true)
+        if (mouthTimerRef.current) clearInterval(mouthTimerRef.current)
+        mouthTimerRef.current = setInterval(() => {
+          setMouthOpen((prev) => !prev)
+        }, 140)
+      }
+
+      utter.onstart = startMouth
+      utter.onend = stopAvatarSpeech
+      utter.onerror = stopAvatarSpeech
+
+      startMouth()
       window.speechSynthesis.speak(utter)
     }
 
@@ -445,6 +478,7 @@ export default function App() {
       runSpeak()
     }
   }
+
   const openProfileDashboard = async () => {
     if (!user) { openAuth('login'); return }
     setShowProfileView(true)
@@ -483,6 +517,7 @@ export default function App() {
   const say = (m) => { setToast(m); setTimeout(() => setToast(''), 3000) }
   const nav = (id) => {
     setMenu(false)
+    stopAvatarSpeech()
     if (activeCounsellingField) {
       setActiveCounsellingField(null)
       window.history.pushState(null, '', '/')
@@ -641,7 +676,7 @@ export default function App() {
   const fetchSessionsList = async (userId, fieldId) => {
     if (!userId) return []
     try {
-      const res = await fetch(`http://localhost:8000/guidance/sessions/${userId}/${fieldId}`)
+      const res = await fetch(`${API_URL}/guidance/sessions/${userId}/${fieldId}`)
       const data = await res.json()
       setSessions(data?.sessions || [])
       return data?.sessions || []
@@ -656,7 +691,7 @@ export default function App() {
       return
     }
     try {
-      const res = await fetch(`http://localhost:8000/guidance/memory/${userId}/${fieldId}`)
+      const res = await fetch(`${API_URL}/guidance/memory/${userId}/${fieldId}`)
       const data = await res.json()
       setMemoryBanner(data?.has_memory ? data : null)
     } catch {
@@ -671,7 +706,7 @@ export default function App() {
     }
     setHabitsLoading(true)
     try {
-      const res = await fetch(`http://localhost:8000/guidance/growth/habits/${userId}`)
+      const res = await fetch(`${API_URL}/guidance/growth/habits/${userId}`)
       const data = await res.json()
       setHabits(data?.habits || [])
     } catch {
@@ -711,7 +746,7 @@ export default function App() {
 
   const handleCheckinHabit = async (habitId) => {
     try {
-      const res = await fetch(`http://localhost:8000/guidance/growth/habits/checkin/${habitId}`, {
+      const res = await fetch(`${API_URL}/guidance/growth/habits/checkin/${habitId}`, {
         method: 'POST',
       })
       const data = await res.json()
@@ -730,7 +765,7 @@ export default function App() {
   const handleDeleteHabit = async (habitId) => {
     setHabits((prev) => prev.filter((h) => h.id !== habitId))
     try {
-      await fetch(`http://localhost:8000/guidance/growth/habits/${habitId}`, { method: 'DELETE' })
+      await fetch(`${API_URL}/guidance/growth/habits/${habitId}`, { method: 'DELETE' })
       say('Habit removed')
     } catch {
       // Ignore
@@ -744,7 +779,7 @@ export default function App() {
     }
     setStockLoading(true)
     try {
-      const res = await fetch(`http://localhost:8000/inventory/${userId}`)
+      const res = await fetch(`${API_URL}/inventory/${userId}`)
       const data = await res.json()
       setStockItems(data?.items || [])
     } catch {
@@ -801,7 +836,7 @@ export default function App() {
       prev.map((it) => (it.id === itemId ? { ...it, quantity: safeQty } : it))
     )
     try {
-      await fetch(`http://localhost:8000/inventory/${itemId}`, {
+      await fetch(`${API_URL}/inventory/${itemId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ quantity: safeQty }),
@@ -814,7 +849,7 @@ export default function App() {
   const handleDeleteStockItem = async (itemId) => {
     setStockItems((prev) => prev.filter((it) => it.id !== itemId))
     try {
-      await fetch(`http://localhost:8000/inventory/${itemId}`, { method: 'DELETE' })
+      await fetch(`${API_URL}/inventory/${itemId}`, { method: 'DELETE' })
       say('Product removed')
     } catch {
       say('Could not delete product')
@@ -828,7 +863,7 @@ export default function App() {
     }
     setStockAiLoading(true)
     try {
-      const res = await fetch(`http://localhost:8000/inventory/ai-insights/${user.id}`, { method: 'POST' })
+      const res = await fetch(`${API_URL}/inventory/ai-insights/${user.id}`, { method: 'POST' })
       const data = await res.json()
       if (!res.ok) throw new Error(data.detail || 'Could not analyze stock')
       setStockAiAdvice(data.advice)
@@ -840,11 +875,12 @@ export default function App() {
   }
 
   const loadSessionMessages = async (sessionId) => {
+    stopAvatarSpeech()
     setActiveTool('chat')
     setActiveSessionId(sessionId)
     setHistoryLoading(true)
     try {
-      const res = await fetch(`http://localhost:8000/guidance/session/${sessionId}`)
+      const res = await fetch(`${API_URL}/guidance/session/${sessionId}`)
       const data = await res.json()
       const formatted = (data?.messages || []).map((m) => ({
         role: m.role,
@@ -861,6 +897,7 @@ export default function App() {
   }
 
   const startNewChat = () => {
+    stopAvatarSpeech()
     setActiveTool('chat')
     setActiveSessionId(null)
     setMessages([])
@@ -873,6 +910,7 @@ export default function App() {
   }
 
   const openCounsellingPage = async (fieldId) => {
+    stopAvatarSpeech()
     const svc = SERVICES.find((s) => s.id === fieldId) || SERVICES[0]
     setMenu(false)
     setActiveCounsellingField(svc.id)
@@ -897,6 +935,7 @@ export default function App() {
   }
 
   const goBackHome = () => {
+    stopAvatarSpeech()
     setActiveCounsellingField(null)
     window.history.pushState(null, '', '/')
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -905,7 +944,7 @@ export default function App() {
   const handleDeleteSession = async (e, sessionId) => {
     e.stopPropagation()
     try {
-      await fetch(`http://localhost:8000/guidance/session/${sessionId}`, { method: 'DELETE' })
+      await fetch(`${API_URL}/guidance/session/${sessionId}`, { method: 'DELETE' })
       const updated = sessions.filter((s) => s.session_id !== sessionId)
       setSessions(updated)
       if (activeSessionId === sessionId) startNewChat()
@@ -952,9 +991,14 @@ export default function App() {
     setUser(userData)
     localStorage.setItem('pathway_user', JSON.stringify(userData))
     say(message)
+    if (userData?.id && activeCounsellingField) {
+      fetchSessionsList(userData.id, activeCounsellingField)
+      fetchCrossSessionMemory(userData.id, activeCounsellingField)
+    }
   }
 
   const handleLogout = () => {
+    stopAvatarSpeech()
     setUser(null)
     localStorage.removeItem('pathway_user')
     localStorage.removeItem('pathway_token')
@@ -994,7 +1038,7 @@ export default function App() {
     setMessages([{ role: 'user', text: previewSummary }])
 
     try {
-      const res = await fetch(`http://localhost:8000${endpoint}`, {
+      const res = await fetch(`${API_URL}${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...payload, user_id: user?.id || null }),
@@ -1006,12 +1050,13 @@ export default function App() {
         { role: 'user', text: data.user_summary || previewSummary },
         ...aiBubbles,
       ])
+      if (counsellingMode === 'avatar') speakAvatarText(aiBubbles.map((b) => b.text).join(' '))
       if (data.roadmap && Array.isArray(data.roadmap.steps) && data.roadmap.steps.length > 0) {
         setRoadmap(data.roadmap)
       }
       if (data.session_id) {
         setActiveSessionId(data.session_id)
-        if (user?.id) fetchSessionsList(user.id, fieldId)
+        if (user?.id) await fetchSessionsList(user.id, fieldId)
       }
     } catch (err) {
       setMessages((prev) => [...prev, { role: 'ai', text: err.message }])
@@ -1084,7 +1129,8 @@ export default function App() {
     )
     setReframeThought(''); setReframeSituation('')
   }
-const APTITUDE_QUESTIONS = [
+
+  const APTITUDE_QUESTIONS = [
     {
       id: 'q1',
       domain: 'Logical Reasoning',
@@ -1278,7 +1324,7 @@ const APTITUDE_QUESTIONS = [
 
       if (data.session_id) {
         setActiveSessionId(data.session_id)
-        if (user?.id) fetchSessionsList(user.id, activeCounsellingField)
+        if (user?.id) await fetchSessionsList(user.id, activeCounsellingField)
       }
     } catch {
       setMessages((prev) => [...prev, { role: 'ai', text: 'Sorry, I could not connect right now. Please check if the backend server is running.' }])
@@ -1312,7 +1358,7 @@ const APTITUDE_QUESTIONS = [
 
   useEffect(() => {
     if (!user?.id) return
-    fetch(`http://localhost:8000/profile/${user.id}`)
+    fetch(`${API_URL}/profile/${user.id}`)
       .then((res) => res.json())
       .then((data) => {
         if (data?.selected_path) {
@@ -1458,6 +1504,7 @@ const APTITUDE_QUESTIONS = [
       </div>
     )
   }
+
   if (activeCounsellingField) {
     return (
       <div style={{
@@ -1470,21 +1517,7 @@ const APTITUDE_QUESTIONS = [
         fontFamily: 'inherit'
       }}>
         {/* 1. LEFT DARK SIDEBAR */}
-       <aside style={{
-  width: isSidebarOpen ? '260px' : '0px',
-  minWidth: isSidebarOpen ? '245px' : '0px',
-  background: '#111918',
-  color: '#EAE6DD',
-  display: 'flex',
-  flexDirection: 'column',
-  padding: isSidebarOpen ? '20px 14px' : '0px',
-  borderRight: isSidebarOpen ? '1px solid rgba(255,255,255,0.08)' : 'none',
-  overflow: 'hidden',
-  opacity: isSidebarOpen ? 1 : 0,
-  transition: 'all 0.25s ease',
-  flexShrink: 0
-}}>
-          <aside style={{
+        <aside style={{
           width: isSidebarOpen ? '260px' : '0px',
           minWidth: isSidebarOpen ? '245px' : '0px',
           background: '#111918',
@@ -1497,7 +1530,7 @@ const APTITUDE_QUESTIONS = [
           opacity: isSidebarOpen ? 1 : 0,
           transition: 'all 0.25s ease',
           flexShrink: 0
-        }}></aside>
+        }}>
           <div style={{ fontFamily: 'Georgia, serif', fontSize: '22px', fontWeight: 700, color: '#D6B779', marginBottom: '16px', paddingLeft: '4px' }}>
             Pathway AI
           </div>
@@ -1546,9 +1579,9 @@ const APTITUDE_QUESTIONS = [
               <button type="button" onClick={() => setActiveTool('career-gap')} style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: 'none', background: activeTool === 'career-gap' ? 'rgba(214, 183, 121, 0.18)' : 'transparent', color: activeTool === 'career-gap' ? '#D6B779' : '#EAE6DD', fontSize: '12px', fontWeight: 600, textAlign: 'left', cursor: 'pointer' }}>
                 2. Career & Skill-Gap Analyzer
               </button>
-             <button type="button" onClick={() => { setAptitudeAnswers({}); setAptitudeStep(0); setAptitudeResult(null); setActiveTool('aptitude') }} style={{ width: '100%', textAlign: 'left', padding: '9px 10px', borderRadius: '8px', border: activeTool === 'aptitude' ? '1px solid rgba(214, 183, 121, 0.45)' : 'none', background: activeTool === 'aptitude' ? 'rgba(214, 183, 121, 0.14)' : 'transparent', color: activeTool === 'aptitude' ? '#D6B779' : '#D5D0C5', fontSize: '12px', fontWeight: activeTool === 'aptitude' ? 600 : 400, cursor: 'pointer', marginTop: '4px' }}>
-    3. Aptitude & IQ Test
-  </button>
+              <button type="button" onClick={() => { setAptitudeAnswers({}); setAptitudeStep(0); setAptitudeResult(null); setActiveTool('aptitude') }} style={{ width: '100%', textAlign: 'left', padding: '9px 10px', borderRadius: '8px', border: activeTool === 'aptitude' ? '1px solid rgba(214, 183, 121, 0.45)' : 'none', background: activeTool === 'aptitude' ? 'rgba(214, 183, 121, 0.14)' : 'transparent', color: activeTool === 'aptitude' ? '#D6B779' : '#D5D0C5', fontSize: '12px', fontWeight: activeTool === 'aptitude' ? 600 : 400, cursor: 'pointer', marginTop: '4px' }}>
+                3. Aptitude & IQ Test
+              </button>
             </div>
           )}
 
@@ -1557,15 +1590,15 @@ const APTITUDE_QUESTIONS = [
               <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.09em', textTransform: 'uppercase', color: '#7E8C89', paddingLeft: '6px', marginBottom: '6px' }}>
                 SELF-DEVELOPMENT TOOLS
               </div>
-             <button type="button" onClick={() => setActiveTool('habits')} style={{ width: '100%', textAlign: 'left', padding: '9px 10px', borderRadius: '8px', border: activeTool === 'habits' ? '1px solid rgba(214, 183, 121, 0.45)' : 'none', background: activeTool === 'habits' ? 'rgba(214, 183, 121, 0.14)' : 'transparent', color: activeTool === 'habits' ? '#D6B779' : '#D5D0C5', fontSize: '12px', fontWeight: activeTool === 'habits' ? 600 : 400, cursor: 'pointer', marginBottom: '4px' }}>
-    1. Daily Habit & Routine Builder
-  </button>
-  <button type="button" onClick={() => setActiveTool('reframe')} style={{ width: '100%', textAlign: 'left', padding: '9px 10px', borderRadius: '8px', border: activeTool === 'reframe' ? '1px solid rgba(214, 183, 121, 0.45)' : 'none', background: activeTool === 'reframe' ? 'rgba(214, 183, 121, 0.14)' : 'transparent', color: activeTool === 'reframe' ? '#D6B779' : '#D5D0C5', fontSize: '12px', fontWeight: activeTool === 'reframe' ? 600 : 400, cursor: 'pointer', marginBottom: '4px' }}>
-    2. Mindset & Overthinking Reframer
-  </button>
-  <button type="button" onClick={() => setActiveTool('confidence')} style={{ width: '100%', textAlign: 'left', padding: '9px 10px', borderRadius: '8px', border: activeTool === 'confidence' ? '1px solid rgba(214, 183, 121, 0.45)' : 'none', background: activeTool === 'confidence' ? 'rgba(214, 183, 121, 0.14)' : 'transparent', color: activeTool === 'confidence' ? '#D6B779' : '#D5D0C5', fontSize: '12px', fontWeight: activeTool === 'confidence' ? 600 : 400, cursor: 'pointer' }}>
-    3. Confidence & Goal Planner
-  </button>
+              <button type="button" onClick={() => setActiveTool('habits')} style={{ width: '100%', textAlign: 'left', padding: '9px 10px', borderRadius: '8px', border: activeTool === 'habits' ? '1px solid rgba(214, 183, 121, 0.45)' : 'none', background: activeTool === 'habits' ? 'rgba(214, 183, 121, 0.14)' : 'transparent', color: activeTool === 'habits' ? '#D6B779' : '#D5D0C5', fontSize: '12px', fontWeight: activeTool === 'habits' ? 600 : 400, cursor: 'pointer', marginBottom: '4px' }}>
+                1. Daily Habit & Routine Builder
+              </button>
+              <button type="button" onClick={() => setActiveTool('reframe')} style={{ width: '100%', textAlign: 'left', padding: '9px 10px', borderRadius: '8px', border: activeTool === 'reframe' ? '1px solid rgba(214, 183, 121, 0.45)' : 'none', background: activeTool === 'reframe' ? 'rgba(214, 183, 121, 0.14)' : 'transparent', color: activeTool === 'reframe' ? '#D6B779' : '#D5D0C5', fontSize: '12px', fontWeight: activeTool === 'reframe' ? 600 : 400, cursor: 'pointer', marginBottom: '4px' }}>
+                2. Mindset & Overthinking Reframer
+              </button>
+              <button type="button" onClick={() => setActiveTool('confidence')} style={{ width: '100%', textAlign: 'left', padding: '9px 10px', borderRadius: '8px', border: activeTool === 'confidence' ? '1px solid rgba(214, 183, 121, 0.45)' : 'none', background: activeTool === 'confidence' ? 'rgba(214, 183, 121, 0.14)' : 'transparent', color: activeTool === 'confidence' ? '#D6B779' : '#D5D0C5', fontSize: '12px', fontWeight: activeTool === 'confidence' ? 600 : 400, cursor: 'pointer' }}>
+                3. Confidence & Goal Planner
+              </button>
             </div>
           )}
 
@@ -1648,25 +1681,25 @@ const APTITUDE_QUESTIONS = [
         {/* 2. CENTER WORKSPACE */}
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', height: '100vh', background: '#F3EFE6', minWidth: 0 }}>
           <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 24px', borderBottom: '1px solid rgba(30, 36, 34, 0.08)', gap: '12px', flexWrap: 'wrap' }}>
-           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-  <button type="button" onClick={() => setIsSidebarOpen((p) => !p)} title="Toggle Sidebar" style={{ width: '36px', height: '36px', borderRadius: '9px', border: '1px solid rgba(23,74,72,0.22)', background: '#FFFFFF', color: '#174A48', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M9 3v18" /></svg>
-  </button>
-  <div>
-    <div style={{ fontFamily: 'Georgia, serif', fontSize: '18px', fontWeight: 700, color: '#174A48' }}>
-      {activeService.shortLabel}
-    </div>
-    <div style={{ fontSize: '11px', color: '#6E7572' }}>
-      1-on-1 Interactive Counselling · Powered by Pathway AI
-    </div>
-  </div>
-</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <button type="button" onClick={() => setIsSidebarOpen((p) => !p)} title="Toggle Sidebar" style={{ width: '36px', height: '36px', borderRadius: '9px', border: '1px solid rgba(23,74,72,0.22)', background: '#FFFFFF', color: '#174A48', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M9 3v18" /></svg>
+              </button>
+              <div>
+                <div style={{ fontFamily: 'Georgia, serif', fontSize: '18px', fontWeight: 700, color: '#174A48' }}>
+                  {activeService.shortLabel}
+                </div>
+                <div style={{ fontSize: '11px', color: '#6E7572' }}>
+                  1-on-1 Interactive Counselling · Powered by Pathway AI
+                </div>
+              </div>
+            </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               <div style={{ display: 'inline-flex', background: '#E8E2D5', padding: '3px', borderRadius: '999px', fontSize: '12px' }}>
-  <button type="button" onClick={() => { setCounsellingMode('text'); setActiveTool('chat') }} style={{ border: 'none', borderRadius: '999px', padding: '5px 11px', background: counsellingMode === 'text' ? '#174A48' : 'transparent', color: counsellingMode === 'text' ? '#FFFFFF' : '#1E2422', fontWeight: 600, cursor: 'pointer' }}>Text Counselling</button>
-  <button type="button" onClick={() => { setCounsellingMode('avatar'); setActiveTool('chat') }} style={{ border: 'none', borderRadius: '999px', padding: '5px 11px', background: counsellingMode === 'avatar' ? '#174A48' : 'transparent', color: counsellingMode === 'avatar' ? '#FFFFFF' : '#1E2422', fontWeight: 600, cursor: 'pointer' }}><span style={{ color: '#D6B779' }}>●</span> Live Avatar Mentor</button>
-</div>
+                <button type="button" onClick={() => { stopAvatarSpeech(); setCounsellingMode('text'); setActiveTool('chat') }} style={{ border: 'none', borderRadius: '999px', padding: '5px 11px', background: counsellingMode === 'text' ? '#174A48' : 'transparent', color: counsellingMode === 'text' ? '#FFFFFF' : '#1E2422', fontWeight: 600, cursor: 'pointer' }}>Text Counselling</button>
+                <button type="button" onClick={() => { setCounsellingMode('avatar'); setActiveTool('chat') }} style={{ border: 'none', borderRadius: '999px', padding: '5px 11px', background: counsellingMode === 'avatar' ? '#174A48' : 'transparent', color: counsellingMode === 'avatar' ? '#FFFFFF' : '#1E2422', fontWeight: 600, cursor: 'pointer' }}><span style={{ color: '#D6B779' }}>●</span> Live Avatar Mentor</button>
+              </div>
               <div style={{ display: 'inline-flex', background: '#E8E2D5', padding: '3px', borderRadius: '999px', fontSize: '12px' }}>
                 <button type="button" onClick={() => setPersona('empathetic')} style={{ border: 'none', borderRadius: '999px', padding: '5px 11px', background: persona === 'empathetic' ? '#174A48' : 'transparent', color: persona === 'empathetic' ? '#FFFFFF' : '#1E2422', fontWeight: 600, cursor: 'pointer' }}>
                   Empathetic Listener
@@ -1684,80 +1717,105 @@ const APTITUDE_QUESTIONS = [
 
           <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', padding: '20px 24px' }}>
             {counsellingMode === 'avatar' && activeTool === 'chat' && (
-  <div style={{ maxWidth: '640px', width: '100%', margin: '0 auto 16px', background: 'linear-gradient(160deg, #174A48 0%, #112D2B 100%)', borderRadius: '22px', padding: '20px', color: '#F7F5F0', boxShadow: '0 14px 36px rgba(17, 45, 43, 0.22)', border: '1px solid rgba(214, 183, 121, 0.35)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '14px' }}>
-    <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-      <span style={{ background: 'rgba(255,255,255,0.12)', padding: '4px 10px', borderRadius: '999px', fontSize: '11px', fontWeight: 700, color: '#D6B779' }}>● {isSpeaking ? 'SPEAKING...' : chatLoading ? 'THINKING...' : 'LIVE READY'}</span>
-      <div style={{ display: 'inline-flex', background: 'rgba(0,0,0,0.28)', padding: '3px', borderRadius: '999px', fontSize: '12px' }}>
-        <button type="button" onClick={() => setAvatarGender('ananya')} style={{ border: 'none', borderRadius: '999px', padding: '4px 12px', background: avatarGender === 'ananya' ? '#D6B779' : 'transparent', color: avatarGender === 'ananya' ? '#112D2B' : '#EAE6DD', fontWeight: 700, cursor: 'pointer' }}>Ananya (She)</button>
-        <button type="button" onClick={() => setAvatarGender('aarav')} style={{ border: 'none', borderRadius: '999px', padding: '4px 12px', background: avatarGender === 'aarav' ? '#D6B779' : 'transparent', color: avatarGender === 'aarav' ? '#112D2B' : '#EAE6DD', fontWeight: 700, cursor: 'pointer' }}>Aarav (He)</button>
-      </div>
-      <button type="button" onClick={() => setAvatarVoiceOn((v) => !v)} style={{ border: '1px solid rgba(214,183,121,0.4)', borderRadius: '999px', padding: '4px 10px', background: 'rgba(255,255,255,0.1)', color: '#F7F5F0', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>{avatarVoiceOn ? '🔊 On' : '🔇 Off'}</button>
-    </div>
-    <div style={{ width: '124px', height: '124px', borderRadius: '50%', border: isSpeaking ? '3px solid #D6B779' : '2px solid rgba(214, 183, 121, 0.55)', background: '#225855', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-      {avatarGender === 'ananya' ? (
-      <svg viewBox="0 0 120 120" width="116" height="116">
-  <circle cx="60" cy="60" r="58" fill="#461626" />
-  {/* Full dark hair top + sides */}
-  <path d="M25 56 C25 16, 95 16, 95 56 C95 76, 91 93, 83 98 L37 98 C29 93, 25 76, 25 56 Z" fill="#181214" />
-  {/* Neck */}
-  <rect x="52" y="72" width="16" height="18" rx="6" fill="#E8BE9A" />
-  {/* Cream inner collar + Burgundy V-neck top */}
-  <path d="M22 114 C28 88, 92 88, 98 114 Z" fill="#F5F1E6" />
-  <path d="M22 114 C28 88, 43 88, 47 89 L60 107 L73 89 C77 88, 92 88, 98 114 Z" fill="#6E263D" />
-  {/* Face */}
-  <ellipse cx="60" cy="55" rx="19.5" ry="22" fill="#F2C7A5" />
-  {/* Thick side-parted hair covering top forehead completely */}
-  <path d="M36 46 C36 18, 84 18, 84 46 C77 35, 64 33, 52 36 C43 38, 39 42, 36 46 Z" fill="#181214" />
-  {/* Eyebrows */}
-  <path d="M45 44 Q50 41 55 44" stroke="#1E181A" strokeWidth="1.8" fill="none" strokeLinecap="round" />
-  <path d="M65 44 Q70 41 75 44" stroke="#1E181A" strokeWidth="1.8" fill="none" strokeLinecap="round" />
-  {/* Eyes with white sparkle */}
-  <circle cx="50" cy="51" r="2.7" fill="#1E181A" />
-  <circle cx="49" cy="50" r="0.9" fill="#FFFFFF" />
-  <circle cx="70" cy="51" r="2.7" fill="#1E181A" />
-  <circle cx="69" cy="50" r="0.9" fill="#FFFFFF" />
-  {/* Light gold glasses */}
-  <rect x="41" y="46" width="17" height="11" rx="4" fill="none" stroke="#E5D09B" strokeWidth="1.7" />
-  <rect x="62" y="46" width="17" height="11" rx="4" fill="none" stroke="#E5D09B" strokeWidth="1.7" />
-  <line x1="58" y1="51" x2="62" y2="51" stroke="#E5D09B" strokeWidth="1.7" />
-  {/* Nose & soft blush */}
-  <path d="M60 52 L60 59 L57 59" stroke="#C5916B" strokeWidth="1.7" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-  <ellipse cx="45" cy="60" rx="4" ry="2.2" fill="#E39A94" opacity="0.7" />
-  <ellipse cx="75" cy="60" rx="4" ry="2.2" fill="#E39A94" opacity="0.7" />
-  {/* Smile */}
-  <path d={isSpeaking ? 'M53 66 Q60 73 67 66 Q60 62 53 66 Z' : 'M53 66 Q60 72 67 66'} stroke="#8C3546" strokeWidth="2.3" fill={isSpeaking ? '#8C3546' : 'none'} strokeLinecap="round" />
-</svg>
-      ) : (
-      <svg viewBox="0 0 120 120" width="116" height="116">
-  <circle cx="60" cy="60" r="58" fill="#1E4E4B" />
-  {/* Neck */}
-  <rect x="52" y="72" width="16" height="18" rx="6" fill="#D9A882" />
-  {/* Gold collar shirt */}
-  <path d="M22 114 C28 88, 92 88, 98 114 Z" fill="#D6B779" />
-  <path d="M47 89 L60 104 L73 89 Z" fill="#174A48" />
-  {/* Face */}
-  <ellipse cx="60" cy="55" rx="20" ry="23" fill="#EFC29C" />
-  {/* Thick styled dark hair covering full top crown */}
-  <path d="M38 48 C37 22, 83 22, 82 48 C79 36, 65 34, 52 37 C44 39, 40 43, 38 48 Z" fill="#1B1B1E" />
-  {/* Eyebrows */}
-  <path d="M45 45 Q50 42 55 45" stroke="#1B1B1E" strokeWidth="2" fill="none" strokeLinecap="round" />
-  <path d="M65 45 Q70 42 75 45" stroke="#1B1B1E" strokeWidth="2" fill="none" strokeLinecap="round" />
-  {/* Eyes */}
-  <circle cx="51" cy="52" r="2.5" fill="#1E2422" />
-  <circle cx="69" cy="52" r="2.5" fill="#1E2422" />
-  {/* Nose & Smile */}
-  <path d="M60 53 L60 59 L58 59" stroke="#C58E68" strokeWidth="1.7" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-  <path d={isSpeaking ? 'M53 65 Q60 72 67 65 Q60 61 53 65 Z' : 'M53 65 Q60 70 67 65'} stroke="#7A3535" strokeWidth="2.2" fill={isSpeaking ? '#7A3535' : 'none'} strokeLinecap="round" />
-</svg>
-      )}
-    </div>
-    <h2 style={{ fontFamily: 'Georgia, serif', fontSize: '21px', margin: 0, color: '#FFFFFF' }}>{mentorDisplayName} · Your Pathway Mentor</h2>
-    <div style={{ width: '100%', background: 'rgba(255, 255, 255, 0.08)', border: '1px solid rgba(214, 183, 121, 0.25)', borderRadius: '14px', padding: '14px 16px', maxHeight: '150px', overflowY: 'auto' }}>
-      <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.08em', color: '#D6B779', marginBottom: '5px' }}>LIVE CAPTIONS</div>
-      <div style={{ fontSize: '14px', lineHeight: '1.55', color: '#F7F5F0', whiteSpace: 'pre-wrap' }}><FormatMessage text={avatarCaptionText} /></div>
-    </div>
-  </div>
-)}
+              <div style={{ maxWidth: '640px', width: '100%', margin: '0 auto 16px', background: 'linear-gradient(160deg, #174A48 0%, #112D2B 100%)', borderRadius: '22px', padding: '20px', color: '#F7F5F0', boxShadow: '0 14px 36px rgba(17, 45, 43, 0.22)', border: '1px solid rgba(214, 183, 121, 0.35)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '14px' }}>
+                <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <span style={{ background: 'rgba(255,255,255,0.12)', padding: '4px 10px', borderRadius: '999px', fontSize: '11px', fontWeight: 700, color: '#D6B779' }}>● {isSpeaking ? 'SPEAKING...' : chatLoading ? 'THINKING...' : 'LIVE READY'}</span>
+                  <div style={{ display: 'inline-flex', background: 'rgba(0,0,0,0.28)', padding: '3px', borderRadius: '999px', fontSize: '12px' }}>
+                    <button type="button" onClick={() => { stopAvatarSpeech(); setAvatarGender('ananya') }} style={{ border: 'none', borderRadius: '999px', padding: '4px 12px', background: avatarGender === 'ananya' ? '#D6B779' : 'transparent', color: avatarGender === 'ananya' ? '#112D2B' : '#EAE6DD', fontWeight: 700, cursor: 'pointer' }}>Ananya (She)</button>
+                    <button type="button" onClick={() => { stopAvatarSpeech(); setAvatarGender('aarav') }} style={{ border: 'none', borderRadius: '999px', padding: '4px 12px', background: avatarGender === 'aarav' ? '#D6B779' : 'transparent', color: avatarGender === 'aarav' ? '#112D2B' : '#EAE6DD', fontWeight: 700, cursor: 'pointer' }}>Aarav (He)</button>
+                  </div>
+                  <button type="button" onClick={() => { if (avatarVoiceOn) stopAvatarSpeech(); setAvatarVoiceOn((v) => !v) }} style={{ border: '1px solid rgba(214,183,121,0.4)', borderRadius: '999px', padding: '4px 10px', background: 'rgba(255,255,255,0.1)', color: '#F7F5F0', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>{avatarVoiceOn ? '🔊 On' : '🔇 Off'}</button>
+                </div>
+                <div style={{ width: '124px', height: '124px', borderRadius: '50%', border: isSpeaking ? '3px solid #D6B779' : '2px solid rgba(214, 183, 121, 0.55)', background: '#225855', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+                  {avatarGender === 'ananya' ? (
+                    <svg viewBox="0 0 120 120" width="116" height="116">
+                      <circle cx="60" cy="60" r="58" fill="#461626" />
+                      {/* Full dark hair top + sides */}
+                      <path d="M25 56 C25 16, 95 16, 95 56 C95 76, 91 93, 83 98 L37 98 C29 93, 25 76, 25 56 Z" fill="#181214" />
+                      {/* Neck */}
+                      <rect x="52" y="72" width="16" height="18" rx="6" fill="#E8BE9A" />
+                      {/* Cream inner collar + Burgundy V-neck top */}
+                      <path d="M22 114 C28 88, 92 88, 98 114 Z" fill="#F5F1E6" />
+                      <path d="M22 114 C28 88, 43 88, 47 89 L60 107 L73 89 C77 88, 92 88, 98 114 Z" fill="#6E263D" />
+                      {/* Face */}
+                      <ellipse cx="60" cy="55" rx="19.5" ry="22" fill="#F2C7A5" />
+                      {/* Thick side-parted hair covering top forehead completely */}
+                      <path d="M36 46 C36 18, 84 18, 84 46 C77 35, 64 33, 52 36 C43 38, 39 42, 36 46 Z" fill="#181214" />
+                      {/* Eyebrows */}
+                      <path d="M45 44 Q50 41 55 44" stroke="#1E181A" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+                      <path d="M65 44 Q70 41 75 44" stroke="#1E181A" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+                      {/* Eyes with white sparkle */}
+                      <circle cx="50" cy="51" r="2.7" fill="#1E181A" />
+                      <circle cx="49" cy="50" r="0.9" fill="#FFFFFF" />
+                      <circle cx="70" cy="51" r="2.7" fill="#1E181A" />
+                      <circle cx="69" cy="50" r="0.9" fill="#FFFFFF" />
+                      {/* Light gold glasses */}
+                      <rect x="41" y="46" width="17" height="11" rx="4" fill="none" stroke="#E5D09B" strokeWidth="1.7" />
+                      <rect x="62" y="46" width="17" height="11" rx="4" fill="none" stroke="#E5D09B" strokeWidth="1.7" />
+                      <line x1="58" y1="51" x2="62" y2="51" stroke="#E5D09B" strokeWidth="1.7" />
+                      {/* Nose & soft blush */}
+                      <path d="M60 52 L60 59 L57 59" stroke="#C5916B" strokeWidth="1.7" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                      <ellipse cx="45" cy="60" rx="4" ry="2.2" fill="#E39A94" opacity="0.7" />
+                      <ellipse cx="75" cy="60" rx="4" ry="2.2" fill="#E39A94" opacity="0.7" />
+                      {/* Animated Lip-Sync Mouth */}
+                      <path
+                        d={
+                          isSpeaking && mouthOpen
+                            ? 'M53 65 Q60 75 67 65 Q60 61 53 65 Z'
+                            : isSpeaking
+                            ? 'M54 66 Q60 69 66 66 Q60 64 54 66 Z'
+                            : 'M53 66 Q60 72 67 66'
+                        }
+                        stroke="#8C3546"
+                        strokeWidth="2.1"
+                        fill={isSpeaking ? '#7A1F2B' : 'none'}
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                  ) : (
+                    <svg viewBox="0 0 120 120" width="116" height="116">
+                      <circle cx="60" cy="60" r="58" fill="#1E4E4B" />
+                      {/* Neck */}
+                      <rect x="52" y="72" width="16" height="18" rx="6" fill="#D9A882" />
+                      {/* Gold collar shirt */}
+                      <path d="M22 114 C28 88, 92 88, 98 114 Z" fill="#D6B779" />
+                      <path d="M47 89 L60 104 L73 89 Z" fill="#174A48" />
+                      {/* Face */}
+                      <ellipse cx="60" cy="55" rx="20" ry="23" fill="#EFC29C" />
+                      {/* Thick styled dark hair covering full top crown */}
+                      <path d="M38 48 C37 22, 83 22, 82 48 C79 36, 65 34, 52 37 C44 39, 40 43, 38 48 Z" fill="#1B1B1E" />
+                      {/* Eyebrows */}
+                      <path d="M45 45 Q50 42 55 45" stroke="#1B1B1E" strokeWidth="2" fill="none" strokeLinecap="round" />
+                      <path d="M65 45 Q70 42 75 45" stroke="#1B1B1E" strokeWidth="2" fill="none" strokeLinecap="round" />
+                      {/* Eyes */}
+                      <circle cx="51" cy="52" r="2.5" fill="#1E2422" />
+                      <circle cx="69" cy="52" r="2.5" fill="#1E2422" />
+                      {/* Nose & Animated Lip-Sync Mouth */}
+                      <path d="M60 53 L60 59 L58 59" stroke="#C58E68" strokeWidth="1.7" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                      <path
+                        d={
+                          isSpeaking && mouthOpen
+                            ? 'M53 64 Q60 74 67 64 Q60 60 53 64 Z'
+                            : isSpeaking
+                            ? 'M54 65 Q60 68 66 65 Q60 63 54 65 Z'
+                            : 'M53 65 Q60 70 67 65'
+                        }
+                        stroke="#7A3535"
+                        strokeWidth="2.1"
+                        fill={isSpeaking ? '#5C221E' : 'none'}
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                  )}
+                </div>
+                <h2 style={{ fontFamily: 'Georgia, serif', fontSize: '21px', margin: 0, color: '#FFFFFF' }}>{mentorDisplayName} · Your Pathway Mentor</h2>
+                <div style={{ width: '100%', background: 'rgba(255, 255, 255, 0.08)', border: '1px solid rgba(214, 183, 121, 0.25)', borderRadius: '14px', padding: '14px 16px', maxHeight: '150px', overflowY: 'auto' }}>
+                  <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.08em', color: '#D6B779', marginBottom: '5px' }}>LIVE CAPTIONS</div>
+                  <div style={{ fontSize: '14px', lineHeight: '1.55', color: '#F7F5F0', whiteSpace: 'pre-wrap' }}><FormatMessage text={avatarCaptionText} /></div>
+                </div>
+              </div>
+            )}
+
             {/* BUSINESS TOOL 4: SCENARIO SIMULATOR (ROLEPLAY) */}
             {isBusiness && activeTool === 'roleplay' ? (
               <div style={{ maxWidth: '680px', width: '100%', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -2050,302 +2108,302 @@ const APTITUDE_QUESTIONS = [
                   </button>
                 </form>
               </div>
-             ) : isStudent && activeTool === 'aptitude' ? (
-    <div style={{ maxWidth: '640px', width: '100%', margin: '8px auto', background: '#FFFFFF', borderRadius: '22px', padding: '24px', border: '1px solid rgba(23, 74, 72, 0.14)', boxShadow: '0 10px 30px rgba(17, 45, 43, 0.07)', display: 'flex', flexDirection: 'column', gap: '18px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span style={{ background: '#E8F4F2', color: '#174A48', fontSize: '11px', fontWeight: 700, padding: '4px 10px', borderRadius: '999px' }}>
-          {aptitudeResult ? 'APTITUDE & IQ REPORT' : `QUESTION ${aptitudeStep + 1} OF ${APTITUDE_QUESTIONS.length}`}
-        </span>
-        <button type="button" onClick={() => setActiveTool('chat')} style={{ background: '#FAF8F3', border: '1px solid rgba(23,74,72,0.2)', borderRadius: '999px', padding: '5px 12px', fontSize: '12px', color: '#174A48', fontWeight: 600, cursor: 'pointer' }}>
-          Back to Chat
-        </button>
-      </div>
-
-      {!aptitudeResult ? (
-        (() => {
-          const currentQ = APTITUDE_QUESTIONS[aptitudeStep]
-          const selectedOpt = aptitudeAnswers[currentQ.id]
-          const isLast = aptitudeStep === APTITUDE_QUESTIONS.length - 1
-          const progressPct = Math.round(((aptitudeStep + 1) / APTITUDE_QUESTIONS.length) * 100)
-
-          return (
-            <>
-              <div>
-                <h3 style={{ fontFamily: 'Georgia, serif', fontSize: '21px', margin: 0, color: '#142624' }}>Aptitude & Cognitive IQ Test</h3>
-                <p style={{ fontSize: '12.5px', color: '#5F6966', margin: '4px 0 10px' }}>Domain: <strong>{currentQ.domain}</strong></p>
-                <div style={{ height: '6px', background: '#E8EFEA', borderRadius: '999px', overflow: 'hidden' }}>
-                  <div style={{ width: `${progressPct}%`, height: '100%', background: '#174A48', transition: 'width 0.25s ease' }} />
+            ) : isStudent && activeTool === 'aptitude' ? (
+              <div style={{ maxWidth: '640px', width: '100%', margin: '8px auto', background: '#FFFFFF', borderRadius: '22px', padding: '24px', border: '1px solid rgba(23, 74, 72, 0.14)', boxShadow: '0 10px 30px rgba(17, 45, 43, 0.07)', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ background: '#E8F4F2', color: '#174A48', fontSize: '11px', fontWeight: 700, padding: '4px 10px', borderRadius: '999px' }}>
+                    {aptitudeResult ? 'APTITUDE & IQ REPORT' : `QUESTION ${aptitudeStep + 1} OF ${APTITUDE_QUESTIONS.length}`}
+                  </span>
+                  <button type="button" onClick={() => setActiveTool('chat')} style={{ background: '#FAF8F3', border: '1px solid rgba(23,74,72,0.2)', borderRadius: '999px', padding: '5px 12px', fontSize: '12px', color: '#174A48', fontWeight: 600, cursor: 'pointer' }}>
+                    Back to Chat
+                  </button>
                 </div>
-              </div>
 
-              <div style={{ background: '#FAF8F3', borderRadius: '16px', padding: '18px', border: '1px solid rgba(23, 74, 72, 0.1)' }}>
-                <div style={{ fontSize: '15px', fontWeight: 600, color: '#142624', marginBottom: '14px', lineHeight: 1.5 }}>
-                  {aptitudeStep + 1}. {currentQ.question}
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '9px' }}>
-                  {currentQ.options.map((opt, optIdx) => {
-                    const isSelected = selectedOpt === optIdx
+                {!aptitudeResult ? (
+                  (() => {
+                    const currentQ = APTITUDE_QUESTIONS[aptitudeStep]
+                    const selectedOpt = aptitudeAnswers[currentQ.id]
+                    const isLast = aptitudeStep === APTITUDE_QUESTIONS.length - 1
+                    const progressPct = Math.round(((aptitudeStep + 1) / APTITUDE_QUESTIONS.length) * 100)
+
                     return (
-                      <button
-                        key={optIdx}
-                        type="button"
-                        onClick={() => setAptitudeAnswers((prev) => ({ ...prev, [currentQ.id]: optIdx }))}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '10px',
-                          textAlign: 'left',
-                          padding: '11px 14px',
-                          borderRadius: '12px',
-                          border: isSelected ? '1.5px solid #174A48' : '1px solid rgba(23, 74, 72, 0.16)',
-                          background: isSelected ? '#174A48' : '#FFFFFF',
-                          color: isSelected ? '#FFFFFF' : '#1E2422',
-                          fontSize: '13.5px',
-                          fontWeight: isSelected ? 600 : 400,
-                          cursor: 'pointer'
-                        }}
-                      >
-                        <span style={{
-                          width: '22px',
-                          height: '22px',
-                          borderRadius: '50%',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          fontSize: '11px',
-                          fontWeight: 700,
-                          background: isSelected ? '#D6B779' : '#FAF8F3',
-                          color: '#142624',
-                          flexShrink: 0
-                        }}>
-                          {isSelected ? '✓' : String.fromCharCode(65 + optIdx)}
-                        </span>
-                        <span>{opt}</span>
-                      </button>
+                      <>
+                        <div>
+                          <h3 style={{ fontFamily: 'Georgia, serif', fontSize: '21px', margin: 0, color: '#142624' }}>Aptitude & Cognitive IQ Test</h3>
+                          <p style={{ fontSize: '12.5px', color: '#5F6966', margin: '4px 0 10px' }}>Domain: <strong>{currentQ.domain}</strong></p>
+                          <div style={{ height: '6px', background: '#E8EFEA', borderRadius: '999px', overflow: 'hidden' }}>
+                            <div style={{ width: `${progressPct}%`, height: '100%', background: '#174A48', transition: 'width 0.25s ease' }} />
+                          </div>
+                        </div>
+
+                        <div style={{ background: '#FAF8F3', borderRadius: '16px', padding: '18px', border: '1px solid rgba(23, 74, 72, 0.1)' }}>
+                          <div style={{ fontSize: '15px', fontWeight: 600, color: '#142624', marginBottom: '14px', lineHeight: 1.5 }}>
+                            {aptitudeStep + 1}. {currentQ.question}
+                          </div>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '9px' }}>
+                            {currentQ.options.map((opt, optIdx) => {
+                              const isSelected = selectedOpt === optIdx
+                              return (
+                                <button
+                                  key={optIdx}
+                                  type="button"
+                                  onClick={() => setAptitudeAnswers((prev) => ({ ...prev, [currentQ.id]: optIdx }))}
+                                  style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '10px',
+                                    textAlign: 'left',
+                                    padding: '11px 14px',
+                                    borderRadius: '12px',
+                                    border: isSelected ? '1.5px solid #174A48' : '1px solid rgba(23, 74, 72, 0.16)',
+                                    background: isSelected ? '#174A48' : '#FFFFFF',
+                                    color: isSelected ? '#FFFFFF' : '#1E2422',
+                                    fontSize: '13.5px',
+                                    fontWeight: isSelected ? 600 : 400,
+                                    cursor: 'pointer'
+                                  }}
+                                >
+                                  <span style={{
+                                    width: '22px',
+                                    height: '22px',
+                                    borderRadius: '50%',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    fontSize: '11px',
+                                    fontWeight: 700,
+                                    background: isSelected ? '#D6B779' : '#FAF8F3',
+                                    color: '#142624',
+                                    flexShrink: 0
+                                  }}>
+                                    {isSelected ? '✓' : String.fromCharCode(65 + optIdx)}
+                                  </span>
+                                  <span>{opt}</span>
+                                </button>
+                              )
+                            })}
+                          </div>
+                        </div>
+
+                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px' }}>
+                          <button
+                            type="button"
+                            disabled={aptitudeStep === 0}
+                            onClick={() => setAptitudeStep((s) => Math.max(0, s - 1))}
+                            style={{
+                              padding: '12px 18px',
+                              borderRadius: '12px',
+                              border: '1px solid rgba(23,74,72,0.25)',
+                              background: '#FAF8F3',
+                              color: aptitudeStep === 0 ? '#9DB3B1' : '#174A48',
+                              fontSize: '13px',
+                              fontWeight: 600,
+                              cursor: aptitudeStep === 0 ? 'not-allowed' : 'pointer'
+                            }}
+                          >
+                            ← Previous
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={selectedOpt === undefined}
+                            onClick={() => {
+                              if (isLast) {
+                                calculateAptitudeReport()
+                              } else {
+                                setAptitudeStep((s) => s + 1)
+                              }
+                            }}
+                            style={{
+                              flex: 1,
+                              padding: '13px',
+                              borderRadius: '12px',
+                              border: 'none',
+                              background: selectedOpt === undefined ? '#9DB3B1' : '#174A48',
+                              color: '#FFFFFF',
+                              fontSize: '14px',
+                              fontWeight: 700,
+                              cursor: selectedOpt === undefined ? 'not-allowed' : 'pointer'
+                            }}
+                          >
+                            {isLast ? 'Finish & View My IQ Result →' : 'Next Question →'}
+                          </button>
+                        </div>
+                      </>
                     )
-                  })}
+                  })()
+                ) : (
+                  <>
+                    <div style={{ background: 'linear-gradient(135deg, #112D2B 0%, #174A48 100%)', borderRadius: '18px', padding: '22px', color: '#FAF8F3' }}>
+                      <div style={{ fontSize: '11px', letterSpacing: '0.08em', textTransform: 'uppercase', color: '#D6B779', fontWeight: 700 }}>
+                        Your Estimated IQ Level
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'baseline', gap: '12px', margin: '6px 0' }}>
+                        <span style={{ fontFamily: 'Georgia, serif', fontSize: '40px', fontWeight: 700, color: '#FFFFFF' }}>
+                          {aptitudeResult.estimatedIQ}
+                        </span>
+                        <span style={{ fontSize: '13px', color: '#D6B779', fontWeight: 600 }}>
+                          ({aptitudeResult.totalCorrect}/{aptitudeResult.totalQuestions} Correct)
+                        </span>
+                      </div>
+                      <div style={{ fontSize: '13.5px', color: '#E8EFEA' }}>{aptitudeResult.iqBand}</div>
+                    </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                      {aptitudeResult.domainBreakdown.map((item) => (
+                        <div key={item.name} style={{ background: '#FAF8F3', borderRadius: '14px', padding: '14px', border: '1px solid rgba(23, 74, 72, 0.12)' }}>
+                          <div style={{ fontSize: '12px', fontWeight: 700, color: '#142624' }}>{item.name}</div>
+                          <div style={{ fontSize: '18px', fontWeight: 700, color: '#174A48', margin: '4px 0' }}>{item.score}</div>
+                          <div style={{ fontSize: '11.5px', color: '#5F6966', fontWeight: 600 }}>{item.rating}</div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div style={{ background: '#F3EFE6', borderRadius: '12px', padding: '12px 14px', fontSize: '13px', color: '#142624' }}>
+                      <strong>Top Cognitive Strength:</strong> {aptitudeResult.topSkill}
+                    </div>
+
+                    <div style={{ display: 'flex', gap: '10px' }}>
+                      <button
+                        type="button"
+                        onClick={() => { setAptitudeAnswers({}); setAptitudeStep(0); setAptitudeResult(null) }}
+                        style={{ padding: '12px 16px', borderRadius: '12px', border: '1px solid rgba(23,74,72,0.25)', background: '#FAF8F3', color: '#174A48', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
+                      >
+                        Retake Test
+                      </button>
+                      <button
+                        type="button"
+                        disabled={chatLoading}
+                        onClick={handleSendAptitudeToCounsellor}
+                        style={{ flex: 1, padding: '13px', borderRadius: '12px', border: 'none', background: '#174A48', color: '#FFFFFF', fontSize: '13.5px', fontWeight: 700, cursor: 'pointer' }}
+                      >
+                        {chatLoading ? 'Generating Career Plan...' : 'Get Personalized Career Counselling →'}
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            ) : isGrowth && activeTool === 'habits' ? (
+              <form onSubmit={handleGenerateRoutine} style={{ maxWidth: '640px', width: '100%', margin: '8px auto', background: '#FFFFFF', borderRadius: '22px', padding: '24px', border: '1px solid rgba(23, 74, 72, 0.14)', boxShadow: '0 10px 30px rgba(17, 45, 43, 0.07)', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ background: '#E8F4F2', color: '#174A48', fontSize: '11px', fontWeight: 700, padding: '4px 10px', borderRadius: '999px' }}>INTERACTIVE SELF-DEVELOPMENT TOOL</span>
+                  <button type="button" onClick={() => setActiveTool('chat')} style={{ background: '#FAF8F3', border: '1px solid rgba(23,74,72,0.2)', borderRadius: '999px', padding: '5px 12px', fontSize: '12px', color: '#174A48', fontWeight: 600, cursor: 'pointer' }}>Back to Chat</button>
                 </div>
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px' }}>
-                <button
-                  type="button"
-                  disabled={aptitudeStep === 0}
-                  onClick={() => setAptitudeStep((s) => Math.max(0, s - 1))}
-                  style={{
-                    padding: '12px 18px',
-                    borderRadius: '12px',
-                    border: '1px solid rgba(23,74,72,0.25)',
-                    background: '#FAF8F3',
-                    color: aptitudeStep === 0 ? '#9DB3B1' : '#174A48',
-                    fontSize: '13px',
-                    fontWeight: 600,
-                    cursor: aptitudeStep === 0 ? 'not-allowed' : 'pointer'
-                  }}
-                >
-                  ← Previous
+                <div>
+                  <h3 style={{ fontFamily: 'Georgia, serif', fontSize: '21px', margin: 0, color: '#142624' }}>Daily Habit & Routine Builder</h3>
+                  <p style={{ fontSize: '13px', color: '#5F6966', margin: '4px 0 0' }}>Time-Blocked Daily Schedule & Consistency Tracker</p>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#1E2422', marginBottom: '6px' }}>Wake-Up Time</label>
+                    <select value={habitWakeTime} onChange={(e) => setHabitWakeTime(e.target.value)} style={{ width: '100%', padding: '10px 12px', borderRadius: '10px', border: '1px solid rgba(23,74,72,0.22)', background: '#FAF8F3', fontSize: '13px' }}>
+                      {['05:30 AM', '06:00 AM', '06:30 AM', '07:00 AM', '07:30 AM', '08:00 AM', '09:00 AM'].map((t) => <option key={t} value={t}>{t}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#1E2422', marginBottom: '6px' }}>Target Sleep Time</label>
+                    <select value={habitSleepTime} onChange={(e) => setHabitSleepTime(e.target.value)} style={{ width: '100%', padding: '10px 12px', borderRadius: '10px', border: '1px solid rgba(23,74,72,0.22)', background: '#FAF8F3', fontSize: '13px' }}>
+                      {['10:00 PM', '10:30 PM', '11:00 PM', '11:30 PM', '12:00 AM', '12:30 AM'].map((t) => <option key={t} value={t}>{t}</option>)}
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#1E2422', marginBottom: '8px' }}>Select Focus Habits (Pick 1 or more)</label>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                    {['Study Consistency', 'Fitness & Energy', 'Less Screen Time', 'Daily Journaling', 'Mindful Breaks'].map((habit) => {
+                      const active = selectedHabits.includes(habit)
+                      return (
+                        <button key={habit} type="button" onClick={() => toggleFocusHabit(habit)} style={{ padding: '7px 14px', borderRadius: '999px', border: active ? '1px solid #174A48' : '1px solid rgba(23,74,72,0.2)', background: active ? '#174A48' : '#FAF8F3', color: active ? '#FFFFFF' : '#1E2422', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>
+                          {active ? `✓ ${habit}` : habit}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', fontWeight: 600, marginBottom: '6px' }}>
+                    <span>Dedicated Focus Hours / Day</span>
+                    <span style={{ color: '#174A48' }}>{focusHours} Hours</span>
+                  </div>
+                  <input type="range" min="1" max="10" value={focusHours} onChange={(e) => setFocusHours(Number(e.target.value))} style={{ width: '100%', accentColor: '#174A48' }} />
+                </div>
+                <input type="text" value={habitChallenge} onChange={(e) => setHabitChallenge(e.target.value)} placeholder="Optional: e.g., Subah uthne mein alas aata hai ya phone distraction zyada hai..." style={{ width: '100%', padding: '11px 14px', borderRadius: '10px', border: '1px solid rgba(23,74,72,0.2)', background: '#FAF8F3', fontSize: '13px', boxSizing: 'border-box' }} />
+                <button type="submit" disabled={chatLoading} style={{ width: '100%', padding: '13px', borderRadius: '12px', border: 'none', background: '#174A48', color: '#FFFFFF', fontSize: '14px', fontWeight: 700, cursor: 'pointer' }}>
+                  {chatLoading ? 'Generating Routine...' : 'Generate My Routine & Add to Roadmap →'}
                 </button>
-
-                <button
-                  type="button"
-                  disabled={selectedOpt === undefined}
-                  onClick={() => {
-                    if (isLast) {
-                      calculateAptitudeReport()
-                    } else {
-                      setAptitudeStep((s) => s + 1)
-                    }
-                  }}
-                  style={{
-                    flex: 1,
-                    padding: '13px',
-                    borderRadius: '12px',
-                    border: 'none',
-                    background: selectedOpt === undefined ? '#9DB3B1' : '#174A48',
-                    color: '#FFFFFF',
-                    fontSize: '14px',
-                    fontWeight: 700,
-                    cursor: selectedOpt === undefined ? 'not-allowed' : 'pointer'
-                  }}
-                >
-                  {isLast ? 'Finish & View My IQ Result →' : 'Next Question →'}
+              </form>
+            ) : isGrowth && activeTool === 'reframe' ? (
+              <form onSubmit={handleMindsetReframeSubmit} style={{ maxWidth: '640px', width: '100%', margin: '8px auto', background: '#FFFFFF', borderRadius: '22px', padding: '24px', border: '1px solid rgba(23, 74, 72, 0.14)', boxShadow: '0 10px 30px rgba(17, 45, 43, 0.07)', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ background: '#E8F4F2', color: '#174A48', fontSize: '11px', fontWeight: 700, padding: '4px 10px', borderRadius: '999px' }}>INTERACTIVE SELF-DEVELOPMENT TOOL</span>
+                  <button type="button" onClick={() => setActiveTool('chat')} style={{ background: '#FAF8F3', border: '1px solid rgba(23,74,72,0.2)', borderRadius: '999px', padding: '5px 12px', fontSize: '12px', color: '#174A48', fontWeight: 600, cursor: 'pointer' }}>Back to Chat</button>
+                </div>
+                <div>
+                  <h3 style={{ fontFamily: 'Georgia, serif', fontSize: '21px', margin: 0, color: '#142624' }}>Mindset & Overthinking Reframer</h3>
+                  <p style={{ fontSize: '13px', color: '#5F6966', margin: '4px 0 0' }}>CBT Thought Reframing, Stress Check & Grounding Plan</p>
+                </div>
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', fontWeight: 600, marginBottom: '6px' }}>
+                    <span>Current Stress / Overthinking Level</span>
+                    <span style={{ color: '#174A48' }}>{stressLevel} / 10</span>
+                  </div>
+                  <input type="range" min="1" max="10" value={stressLevel} onChange={(e) => setStressLevel(Number(e.target.value))} style={{ width: '100%', accentColor: '#174A48' }} />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#1E2422', marginBottom: '6px' }}>What thought is bothering you right now?</label>
+                  <textarea rows={3} value={reframeThought} onChange={(e) => setReframeThought(e.target.value)} placeholder="e.g., Mujhe lag raha hai ki main exams ya future goals mein peeche reh jaungi..." style={{ width: '100%', padding: '11px 14px', borderRadius: '10px', border: '1px solid rgba(23,74,72,0.2)', background: '#FAF8F3', fontSize: '13px', boxSizing: 'border-box', fontFamily: 'inherit' }} />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#1E2422', marginBottom: '8px' }}>Is this thought a proven fact or a fear/assumption?</label>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                    {['Assumption / What-if worry', 'Past regret / Emotional hurt', 'Confirmed fact I need to solve'].map((opt) => (
+                      <button key={opt} type="button" onClick={() => setThoughtType(opt)} style={{ padding: '7px 14px', borderRadius: '999px', border: thoughtType === opt ? '1px solid #174A48' : '1px solid rgba(23,74,72,0.2)', background: thoughtType === opt ? '#174A48' : '#FAF8F3', color: thoughtType === opt ? '#FFFFFF' : '#1E2422', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>
+                        {opt}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <button type="submit" disabled={chatLoading || !reframeThought.trim()} style={{ width: '100%', padding: '13px', borderRadius: '12px', border: 'none', background: '#174A48', color: '#FFFFFF', fontSize: '14px', fontWeight: 700, cursor: 'pointer' }}>
+                  {chatLoading ? 'Reframing Thought...' : 'Reframe Thought & Calm My Mind →'}
                 </button>
-              </div>
-            </>
-          )
-        })()
-      ) : (
-        <>
-          <div style={{ background: 'linear-gradient(135deg, #112D2B 0%, #174A48 100%)', borderRadius: '18px', padding: '22px', color: '#FAF8F3' }}>
-            <div style={{ fontSize: '11px', letterSpacing: '0.08em', textTransform: 'uppercase', color: '#D6B779', fontWeight: 700 }}>
-              Your Estimated IQ Level
-            </div>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: '12px', margin: '6px 0' }}>
-              <span style={{ fontFamily: 'Georgia, serif', fontSize: '40px', fontWeight: 700, color: '#FFFFFF' }}>
-                {aptitudeResult.estimatedIQ}
-              </span>
-              <span style={{ fontSize: '13px', color: '#D6B779', fontWeight: 600 }}>
-                ({aptitudeResult.totalCorrect}/{aptitudeResult.totalQuestions} Correct)
-              </span>
-            </div>
-            <div style={{ fontSize: '13.5px', color: '#E8EFEA' }}>{aptitudeResult.iqBand}</div>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-            {aptitudeResult.domainBreakdown.map((item) => (
-              <div key={item.name} style={{ background: '#FAF8F3', borderRadius: '14px', padding: '14px', border: '1px solid rgba(23, 74, 72, 0.12)' }}>
-                <div style={{ fontSize: '12px', fontWeight: 700, color: '#142624' }}>{item.name}</div>
-                <div style={{ fontSize: '18px', fontWeight: 700, color: '#174A48', margin: '4px 0' }}>{item.score}</div>
-                <div style={{ fontSize: '11.5px', color: '#5F6966', fontWeight: 600 }}>{item.rating}</div>
-              </div>
-            ))}
-          </div>
-
-          <div style={{ background: '#F3EFE6', borderRadius: '12px', padding: '12px 14px', fontSize: '13px', color: '#142624' }}>
-            <strong>Top Cognitive Strength:</strong> {aptitudeResult.topSkill}
-          </div>
-
-          <div style={{ display: 'flex', gap: '10px' }}>
-            <button
-              type="button"
-              onClick={() => { setAptitudeAnswers({}); setAptitudeStep(0); setAptitudeResult(null) }}
-              style={{ padding: '12px 16px', borderRadius: '12px', border: '1px solid rgba(23,74,72,0.25)', background: '#FAF8F3', color: '#174A48', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
-            >
-              Retake Test
-            </button>
-            <button
-              type="button"
-              disabled={chatLoading}
-              onClick={handleSendAptitudeToCounsellor}
-              style={{ flex: 1, padding: '13px', borderRadius: '12px', border: 'none', background: '#174A48', color: '#FFFFFF', fontSize: '13.5px', fontWeight: 700, cursor: 'pointer' }}
-            >
-              {chatLoading ? 'Generating Career Plan...' : 'Get Personalized Career Counselling →'}
-            </button>
-          </div>
-       </>
-      )}
-    </div>
-  ) : isGrowth && activeTool === 'habits' ? (
-    <form onSubmit={handleGenerateRoutine} style={{ maxWidth: '640px', width: '100%', margin: '8px auto', background: '#FFFFFF', borderRadius: '22px', padding: '24px', border: '1px solid rgba(23, 74, 72, 0.14)', boxShadow: '0 10px 30px rgba(17, 45, 43, 0.07)', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span style={{ background: '#E8F4F2', color: '#174A48', fontSize: '11px', fontWeight: 700, padding: '4px 10px', borderRadius: '999px' }}>INTERACTIVE SELF-DEVELOPMENT TOOL</span>
-        <button type="button" onClick={() => setActiveTool('chat')} style={{ background: '#FAF8F3', border: '1px solid rgba(23,74,72,0.2)', borderRadius: '999px', padding: '5px 12px', fontSize: '12px', color: '#174A48', fontWeight: 600, cursor: 'pointer' }}>Back to Chat</button>
-      </div>
-      <div>
-        <h3 style={{ fontFamily: 'Georgia, serif', fontSize: '21px', margin: 0, color: '#142624' }}>Daily Habit & Routine Builder</h3>
-        <p style={{ fontSize: '13px', color: '#5F6966', margin: '4px 0 0' }}>Time-Blocked Daily Schedule & Consistency Tracker</p>
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-        <div>
-          <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#1E2422', marginBottom: '6px' }}>Wake-Up Time</label>
-          <select value={habitWakeTime} onChange={(e) => setHabitWakeTime(e.target.value)} style={{ width: '100%', padding: '10px 12px', borderRadius: '10px', border: '1px solid rgba(23,74,72,0.22)', background: '#FAF8F3', fontSize: '13px' }}>
-            {['05:30 AM', '06:00 AM', '06:30 AM', '07:00 AM', '07:30 AM', '08:00 AM', '09:00 AM'].map((t) => <option key={t} value={t}>{t}</option>)}
-          </select>
-        </div>
-        <div>
-          <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#1E2422', marginBottom: '6px' }}>Target Sleep Time</label>
-          <select value={habitSleepTime} onChange={(e) => setHabitSleepTime(e.target.value)} style={{ width: '100%', padding: '10px 12px', borderRadius: '10px', border: '1px solid rgba(23,74,72,0.22)', background: '#FAF8F3', fontSize: '13px' }}>
-            {['10:00 PM', '10:30 PM', '11:00 PM', '11:30 PM', '12:00 AM', '12:30 AM'].map((t) => <option key={t} value={t}>{t}</option>)}
-          </select>
-        </div>
-      </div>
-      <div>
-        <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#1E2422', marginBottom: '8px' }}>Select Focus Habits (Pick 1 or more)</label>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-          {['Study Consistency', 'Fitness & Energy', 'Less Screen Time', 'Daily Journaling', 'Mindful Breaks'].map((habit) => {
-            const active = selectedHabits.includes(habit)
-            return (
-              <button key={habit} type="button" onClick={() => toggleFocusHabit(habit)} style={{ padding: '7px 14px', borderRadius: '999px', border: active ? '1px solid #174A48' : '1px solid rgba(23,74,72,0.2)', background: active ? '#174A48' : '#FAF8F3', color: active ? '#FFFFFF' : '#1E2422', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>
-                {active ? `✓ ${habit}` : habit}
-              </button>
-            )
-          })}
-        </div>
-      </div>
-      <div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', fontWeight: 600, marginBottom: '6px' }}>
-          <span>Dedicated Focus Hours / Day</span>
-          <span style={{ color: '#174A48' }}>{focusHours} Hours</span>
-        </div>
-        <input type="range" min="1" max="10" value={focusHours} onChange={(e) => setFocusHours(Number(e.target.value))} style={{ width: '100%', accentColor: '#174A48' }} />
-      </div>
-      <input type="text" value={habitChallenge} onChange={(e) => setHabitChallenge(e.target.value)} placeholder="Optional: e.g., Subah uthne mein alas aata hai ya phone distraction zyada hai..." style={{ width: '100%', padding: '11px 14px', borderRadius: '10px', border: '1px solid rgba(23,74,72,0.2)', background: '#FAF8F3', fontSize: '13px', boxSizing: 'border-box' }} />
-      <button type="submit" disabled={chatLoading} style={{ width: '100%', padding: '13px', borderRadius: '12px', border: 'none', background: '#174A48', color: '#FFFFFF', fontSize: '14px', fontWeight: 700, cursor: 'pointer' }}>
-        {chatLoading ? 'Generating Routine...' : 'Generate My Routine & Add to Roadmap →'}
-      </button>
-    </form>
-  ) : isGrowth && activeTool === 'reframe' ? (
-    <form onSubmit={handleMindsetReframeSubmit} style={{ maxWidth: '640px', width: '100%', margin: '8px auto', background: '#FFFFFF', borderRadius: '22px', padding: '24px', border: '1px solid rgba(23, 74, 72, 0.14)', boxShadow: '0 10px 30px rgba(17, 45, 43, 0.07)', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span style={{ background: '#E8F4F2', color: '#174A48', fontSize: '11px', fontWeight: 700, padding: '4px 10px', borderRadius: '999px' }}>INTERACTIVE SELF-DEVELOPMENT TOOL</span>
-        <button type="button" onClick={() => setActiveTool('chat')} style={{ background: '#FAF8F3', border: '1px solid rgba(23,74,72,0.2)', borderRadius: '999px', padding: '5px 12px', fontSize: '12px', color: '#174A48', fontWeight: 600, cursor: 'pointer' }}>Back to Chat</button>
-      </div>
-      <div>
-        <h3 style={{ fontFamily: 'Georgia, serif', fontSize: '21px', margin: 0, color: '#142624' }}>Mindset & Overthinking Reframer</h3>
-        <p style={{ fontSize: '13px', color: '#5F6966', margin: '4px 0 0' }}>CBT Thought Reframing, Stress Check & Grounding Plan</p>
-      </div>
-      <div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', fontWeight: 600, marginBottom: '6px' }}>
-          <span>Current Stress / Overthinking Level</span>
-          <span style={{ color: '#174A48' }}>{stressLevel} / 10</span>
-        </div>
-        <input type="range" min="1" max="10" value={stressLevel} onChange={(e) => setStressLevel(Number(e.target.value))} style={{ width: '100%', accentColor: '#174A48' }} />
-      </div>
-      <div>
-        <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#1E2422', marginBottom: '6px' }}>What thought is bothering you right now?</label>
-        <textarea rows={3} value={reframeThought} onChange={(e) => setReframeThought(e.target.value)} placeholder="e.g., Mujhe lag raha hai ki main exams ya future goals mein peeche reh jaungi..." style={{ width: '100%', padding: '11px 14px', borderRadius: '10px', border: '1px solid rgba(23,74,72,0.2)', background: '#FAF8F3', fontSize: '13px', boxSizing: 'border-box', fontFamily: 'inherit' }} />
-      </div>
-      <div>
-        <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#1E2422', marginBottom: '8px' }}>Is this thought a proven fact or a fear/assumption?</label>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-          {['Assumption / What-if worry', 'Past regret / Emotional hurt', 'Confirmed fact I need to solve'].map((opt) => (
-            <button key={opt} type="button" onClick={() => setThoughtType(opt)} style={{ padding: '7px 14px', borderRadius: '999px', border: thoughtType === opt ? '1px solid #174A48' : '1px solid rgba(23,74,72,0.2)', background: thoughtType === opt ? '#174A48' : '#FAF8F3', color: thoughtType === opt ? '#FFFFFF' : '#1E2422', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>
-              {opt}
-            </button>
-          ))}
-        </div>
-      </div>
-      <button type="submit" disabled={chatLoading || !reframeThought.trim()} style={{ width: '100%', padding: '13px', borderRadius: '12px', border: 'none', background: '#174A48', color: '#FFFFFF', fontSize: '14px', fontWeight: 700, cursor: 'pointer' }}>
-        {chatLoading ? 'Reframing Thought...' : 'Reframe Thought & Calm My Mind →'}
-      </button>
-    </form>
-  ) : isGrowth && activeTool === 'confidence' ? (
-    <form onSubmit={handleBuildConfidencePlan} style={{ maxWidth: '640px', width: '100%', margin: '8px auto', background: '#FFFFFF', borderRadius: '22px', padding: '24px', border: '1px solid rgba(23, 74, 72, 0.14)', boxShadow: '0 10px 30px rgba(17, 45, 43, 0.07)', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span style={{ background: '#E8F4F2', color: '#174A48', fontSize: '11px', fontWeight: 700, padding: '4px 10px', borderRadius: '999px' }}>INTERACTIVE SELF-DEVELOPMENT TOOL</span>
-        <button type="button" onClick={() => setActiveTool('chat')} style={{ background: '#FAF8F3', border: '1px solid rgba(23,74,72,0.2)', borderRadius: '999px', padding: '5px 12px', fontSize: '12px', color: '#174A48', fontWeight: 600, cursor: 'pointer' }}>Back to Chat</button>
-      </div>
-      <div>
-        <h3 style={{ fontFamily: 'Georgia, serif', fontSize: '21px', margin: 0, color: '#142624' }}>Confidence & Goal Milestone Planner</h3>
-        <p style={{ fontSize: '13px', color: '#5F6966', margin: '4px 0 0' }}>Step-by-Step Confidence Challenges & Weekly Milestones</p>
-      </div>
-      <div>
-        <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#1E2422', marginBottom: '6px' }}>What skill or confidence goal do you want to master?</label>
-        <input type="text" value={confidenceGoal} onChange={(e) => setConfidenceGoal(e.target.value)} placeholder="e.g., Stage/presentation confidence, interview speaking, or overcoming self-doubt..." style={{ width: '100%', padding: '11px 14px', borderRadius: '10px', border: '1px solid rgba(23,74,72,0.2)', background: '#FAF8F3', fontSize: '13px', boxSizing: 'border-box' }} />
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
-        <div>
-          <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#1E2422', marginBottom: '8px' }}>Target Timeline</label>
-          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-            {['7 Days', '14 Days', '30 Days'].map((t) => (
-              <button key={t} type="button" onClick={() => setConfidenceTimeline(t)} style={{ padding: '7px 12px', borderRadius: '10px', border: confidenceTimeline === t ? '1px solid #174A48' : '1px solid rgba(23,74,72,0.2)', background: confidenceTimeline === t ? '#174A48' : '#FAF8F3', color: confidenceTimeline === t ? '#FFFFFF' : '#1E2422', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>{t}</button>
-            ))}
-          </div>
-        </div>
-        <div>
-          <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#1E2422', marginBottom: '8px' }}>Current Confidence (1–5)</label>
-          <div style={{ display: 'flex', gap: '6px' }}>
-            {[1, 2, 3, 4, 5].map((num) => (
-              <button key={num} type="button" onClick={() => setConfidenceRating(num)} style={{ width: '34px', height: '34px', borderRadius: '10px', border: confidenceRating === num ? '1px solid #174A48' : '1px solid rgba(23,74,72,0.2)', background: confidenceRating === num ? '#174A48' : '#FAF8F3', color: confidenceRating === num ? '#FFFFFF' : '#1E2422', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}>{num}</button>
-            ))}
-          </div>
-        </div>
-      </div>
-      <button type="submit" disabled={chatLoading || !confidenceGoal.trim()} style={{ width: '100%', padding: '13px', borderRadius: '12px', border: 'none', background: '#174A48', color: '#FFFFFF', fontSize: '14px', fontWeight: 700, cursor: 'pointer' }}>
-        {chatLoading ? 'Building Action Plan...' : 'Build My Confidence Action Plan →'}
-      </button>
-    </form>
-  ) : isBusiness && activeTool === 'stock' ? (
+              </form>
+            ) : isGrowth && activeTool === 'confidence' ? (
+              <form onSubmit={handleBuildConfidencePlan} style={{ maxWidth: '640px', width: '100%', margin: '8px auto', background: '#FFFFFF', borderRadius: '22px', padding: '24px', border: '1px solid rgba(23, 74, 72, 0.14)', boxShadow: '0 10px 30px rgba(17, 45, 43, 0.07)', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ background: '#E8F4F2', color: '#174A48', fontSize: '11px', fontWeight: 700, padding: '4px 10px', borderRadius: '999px' }}>INTERACTIVE SELF-DEVELOPMENT TOOL</span>
+                  <button type="button" onClick={() => setActiveTool('chat')} style={{ background: '#FAF8F3', border: '1px solid rgba(23,74,72,0.2)', borderRadius: '999px', padding: '5px 12px', fontSize: '12px', color: '#174A48', fontWeight: 600, cursor: 'pointer' }}>Back to Chat</button>
+                </div>
+                <div>
+                  <h3 style={{ fontFamily: 'Georgia, serif', fontSize: '21px', margin: 0, color: '#142624' }}>Confidence & Goal Milestone Planner</h3>
+                  <p style={{ fontSize: '13px', color: '#5F6966', margin: '4px 0 0' }}>Step-by-Step Confidence Challenges & Weekly Milestones</p>
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#1E2422', marginBottom: '6px' }}>What skill or confidence goal do you want to master?</label>
+                  <input type="text" value={confidenceGoal} onChange={(e) => setConfidenceGoal(e.target.value)} placeholder="e.g., Stage/presentation confidence, interview speaking, or overcoming self-doubt..." style={{ width: '100%', padding: '11px 14px', borderRadius: '10px', border: '1px solid rgba(23,74,72,0.2)', background: '#FAF8F3', fontSize: '13px', boxSizing: 'border-box' }} />
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#1E2422', marginBottom: '8px' }}>Target Timeline</label>
+                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                      {['7 Days', '14 Days', '30 Days'].map((t) => (
+                        <button key={t} type="button" onClick={() => setConfidenceTimeline(t)} style={{ padding: '7px 12px', borderRadius: '10px', border: confidenceTimeline === t ? '1px solid #174A48' : '1px solid rgba(23,74,72,0.2)', background: confidenceTimeline === t ? '#174A48' : '#FAF8F3', color: confidenceTimeline === t ? '#FFFFFF' : '#1E2422', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>{t}</button>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#1E2422', marginBottom: '8px' }}>Current Confidence (1–5)</label>
+                    <div style={{ display: 'flex', gap: '6px' }}>
+                      {[1, 2, 3, 4, 5].map((num) => (
+                        <button key={num} type="button" onClick={() => setConfidenceRating(num)} style={{ width: '34px', height: '34px', borderRadius: '10px', border: confidenceRating === num ? '1px solid #174A48' : '1px solid rgba(23,74,72,0.2)', background: confidenceRating === num ? '#174A48' : '#FAF8F3', color: confidenceRating === num ? '#FFFFFF' : '#1E2422', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}>{num}</button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                <button type="submit" disabled={chatLoading || !confidenceGoal.trim()} style={{ width: '100%', padding: '13px', borderRadius: '12px', border: 'none', background: '#174A48', color: '#FFFFFF', fontSize: '14px', fontWeight: 700, cursor: 'pointer' }}>
+                  {chatLoading ? 'Building Action Plan...' : 'Build My Confidence Action Plan →'}
+                </button>
+              </form>
+            ) : isBusiness && activeTool === 'stock' ? (
               /* BUSINESS TOOL 3: STOCK & INVENTORY MANAGER */
               <div style={{ maxWidth: '920px', width: '100%', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '18px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
@@ -2641,7 +2699,7 @@ const APTITUDE_QUESTIONS = [
                 style={{ maxWidth: '680px', margin: '0 auto', display: 'flex', alignItems: 'center', gap: '8px', background: '#FAF8F3', border: '1px solid rgba(30, 36, 34, 0.14)', borderRadius: '16px', padding: '8px 10px 8px 16px', boxShadow: '0 4px 16px rgba(0, 0, 0, 0.04)' }}
               >
                 <input ref={fileInputRef} type="file" accept=".pdf,.txt,.md,.csv,.json,.doc,.docx,image/*" onChange={handleFileAttach} style={{ display: 'none' }} />
-<button type="button" onClick={() => fileInputRef.current?.click()} title="Upload file" style={{ width: '36px', height: '36px', borderRadius: '10px', border: '1px solid rgba(23,74,72,0.2)', background: '#FFFFFF', color: '#174A48', fontSize: '16px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>📎</button>
+                <button type="button" onClick={() => fileInputRef.current?.click()} title="Upload file" style={{ width: '36px', height: '36px', borderRadius: '10px', border: '1px solid rgba(23,74,72,0.2)', background: '#FFFFFF', color: '#174A48', fontSize: '16px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>📎</button>
                 <input
                   type="text"
                   value={chatInput}
