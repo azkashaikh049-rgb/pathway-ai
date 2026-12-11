@@ -374,6 +374,8 @@ export default function App() {
   const [careerEdu, setCareerEdu] = useState('')
   const [careerInterests, setCareerInterests] = useState('')
   const [careerTarget, setCareerTarget] = useState('')
+  const [aptitudeAnswers, setAptitudeAnswers] = useState({})
+  const [aptitudeSubmitted, setAptitudeSubmitted] = useState(false)
 
   // Self-Development Tools States
   const [habits, setHabits] = useState([])
@@ -1042,6 +1044,72 @@ export default function App() {
     )
     setReframeThought(''); setReframeSituation('')
   }
+  const APTITUDE_QUESTIONS = [
+    {
+      id: 'q1',
+      category: 'Logical Reasoning',
+      question: 'If all Data Analysts know SQL, and some SQL developers work remotely, which statement is definitely true?',
+      options: [
+        'All Data Analysts work remotely',
+        'Some people who know SQL are Data Analysts',
+        'No Data Analyst works remotely',
+        'All remote workers are Data Analysts'
+      ],
+      correctIndex: 1
+    },
+    {
+      id: 'q2',
+      category: 'Quantitative Aptitude',
+      question: 'A project budget increases by 20% in Q1 and then decreases by 10% in Q2. What is the net percentage change?',
+      options: ['+10%', '+8%', '+12%', '+6%'],
+      correctIndex: 1
+    },
+    {
+      id: 'q3',
+      category: 'Pattern & Data Analysis',
+      question: 'Find the next number in the sequence: 3, 8, 18, 38, ?',
+      options: ['58', '68', '78', '88'],
+      correctIndex: 2
+    },
+    {
+      id: 'q4',
+      category: 'Work-Style & Problem Solving',
+      question: 'When starting a complex college or career project, what excites you most?',
+      options: [
+        'Breaking down data, patterns, and logical systems',
+        'Designing user interfaces, visuals, or creative concepts',
+        'Leading a team, pitching ideas, and planning strategy',
+        'Researching human behavior, teaching, or mentoring others'
+      ],
+      correctIndex: -1
+    },
+    {
+      id: 'q5',
+      category: 'Decision Making',
+      question: 'You have 2 deadlines tomorrow and an unexpected technical bug appears. What do you do first?',
+      options: [
+        'Isolate the root cause systematically before touching other parts',
+        'Ask a teammate or mentor for a quick second opinion while testing',
+        'Prioritize the higher-impact deliverable and time-block both tasks',
+        'Step back for 5 minutes to calm down and list step-by-step fixes'
+      ],
+      correctIndex: -1
+    }
+  ]
+
+  const handleSubmitAptitudeTest = async (e) => {
+    e.preventDefault()
+    if (chatLoading) return
+    let score = 0
+    APTITUDE_QUESTIONS.slice(0, 3).forEach((q) => {
+      if (aptitudeAnswers[q.id] === q.correctIndex) score += 1
+    })
+    setAptitudeSubmitted(true)
+    const workStyle = APTITUDE_QUESTIONS[3].options[aptitudeAnswers['q4']] || 'Not selected'
+    const decisionStyle = APTITUDE_QUESTIONS[4].options[aptitudeAnswers['q5']] || 'Not selected'
+    const prompt = `Student Aptitude & Career Fit Test Results:\n• Analytical & Logical Score: ${score}/3 (${Math.round((score / 3) * 100)}%)\n• Preferred Problem-Solving Style: ${workStyle}\n• Under-Pressure Decision Style: ${decisionStyle}\nBased on these aptitude results, suggest my top 3 career paths/domains, explain why they fit my thinking style, and create a step-by-step learning & skill roadmap.`
+    await submitMessageToCounsellor(prompt)
+  }
   const toggleFocusHabit = (item) => {
     setSelectedHabits((prev) => prev.includes(item) ? prev.filter((h) => h !== item) : [...prev, item])
   }
@@ -1379,6 +1447,9 @@ export default function App() {
               <button type="button" onClick={() => setActiveTool('career-gap')} style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: 'none', background: activeTool === 'career-gap' ? 'rgba(214, 183, 121, 0.18)' : 'transparent', color: activeTool === 'career-gap' ? '#D6B779' : '#EAE6DD', fontSize: '12px', fontWeight: 600, textAlign: 'left', cursor: 'pointer' }}>
                 2. Career & Skill-Gap Analyzer
               </button>
+              <button type="button" onClick={() => { setAptitudeSubmitted(false); setActiveTool('aptitude') }} style={{ width: '100%', textAlign: 'left', padding: '9px 10px', borderRadius: '8px', border: activeTool === 'aptitude' ? '1px solid rgba(214, 183, 121, 0.45)' : 'none', background: activeTool === 'aptitude' ? 'rgba(214, 183, 121, 0.14)' : 'transparent', color: activeTool === 'aptitude' ? '#D6B779' : '#D5D0C5', fontSize: '12px', fontWeight: activeTool === 'aptitude' ? 600 : 400, cursor: 'pointer', marginTop: '4px' }}>
+              3. Aptitude & Career Fit Test
+             </button>
             </div>
           )}
 
@@ -1880,6 +1951,68 @@ export default function App() {
                   </button>
                 </form>
               </div>
+             ) : isStudent && activeTool === 'aptitude' ? (
+    <form onSubmit={handleSubmitAptitudeTest} style={{ maxWidth: '660px', width: '100%', margin: '8px auto', background: '#FFFFFF', borderRadius: '22px', padding: '24px', border: '1px solid rgba(23, 74, 72, 0.14)', boxShadow: '0 10px 30px rgba(17, 45, 43, 0.07)', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <span style={{ background: '#E8F4F2', color: '#174A48', fontSize: '11px', fontWeight: 700, padding: '4px 10px', borderRadius: '999px' }}>INTERACTIVE STUDENT ASSESSMENT</span>
+        <button type="button" onClick={() => setActiveTool('chat')} style={{ background: '#FAF8F3', border: '1px solid rgba(23,74,72,0.2)', borderRadius: '999px', padding: '5px 12px', fontSize: '12px', color: '#174A48', fontWeight: 600, cursor: 'pointer' }}>Back to Chat</button>
+      </div>
+      <div>
+        <h3 style={{ fontFamily: 'Georgia, serif', fontSize: '21px', margin: 0, color: '#142624' }}>Aptitude & Career Fit Test</h3>
+        <p style={{ fontSize: '13px', color: '#5F6966', margin: '4px 0 0' }}>5-Question Logical, Quantitative & Work-Style Assessment</p>
+      </div>
+      {APTITUDE_QUESTIONS.map((item, idx) => (
+        <div key={item.id} style={{ background: '#FAF8F3', borderRadius: '14px', padding: '14px 16px', border: '1px solid rgba(23, 74, 72, 0.1)' }}>
+          <div style={{ fontSize: '11px', fontWeight: 700, color: '#174A48', textTransform: 'uppercase', marginBottom: '4px' }}>
+            Q{idx + 1} · {item.category}
+          </div>
+          <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#142624', marginBottom: '10px', lineHeight: 1.45 }}>
+            {item.question}
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
+            {item.options.map((opt, optIdx) => {
+              const selected = aptitudeAnswers[item.id] === optIdx
+              return (
+                <button
+                  key={optIdx}
+                  type="button"
+                  onClick={() => setAptitudeAnswers((prev) => ({ ...prev, [item.id]: optIdx }))}
+                  style={{
+                    textAlign: 'left',
+                    padding: '9px 12px',
+                    borderRadius: '10px',
+                    border: selected ? '1.5px solid #174A48' : '1px solid rgba(23, 74, 72, 0.16)',
+                    background: selected ? '#174A48' : '#FFFFFF',
+                    color: selected ? '#FFFFFF' : '#1E2422',
+                    fontSize: '12.5px',
+                    fontWeight: selected ? 600 : 400,
+                    cursor: 'pointer'
+                  }}
+                >
+                  {String.fromCharCode(65 + optIdx)}. {opt}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      ))}
+      <div style={{ display: 'flex', gap: '10px' }}>
+        <button
+          type="button"
+          onClick={() => { setAptitudeAnswers({}); setAptitudeSubmitted(false) }}
+          style={{ padding: '12px 16px', borderRadius: '12px', border: '1px solid rgba(23,74,72,0.25)', background: '#FAF8F3', color: '#174A48', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
+        >
+          Reset
+        </button>
+        <button
+          type="submit"
+          disabled={chatLoading || Object.keys(aptitudeAnswers).length < APTITUDE_QUESTIONS.length}
+          style={{ flex: 1, padding: '13px', borderRadius: '12px', border: 'none', background: Object.keys(aptitudeAnswers).length < APTITUDE_QUESTIONS.length ? '#9DB3B1' : '#174A48', color: '#FFFFFF', fontSize: '14px', fontWeight: 700, cursor: Object.keys(aptitudeAnswers).length < APTITUDE_QUESTIONS.length ? 'not-allowed' : 'pointer' }}
+        >
+          {chatLoading ? 'Analyzing Aptitude...' : `Submit Aptitude Test (${Object.keys(aptitudeAnswers).length}/5 Answered) →`}
+        </button>
+      </div>
+    </form> 
     ) : isGrowth && activeTool === 'habits' ? (
     <form onSubmit={handleGenerateRoutine} style={{ maxWidth: '640px', width: '100%', margin: '8px auto', background: '#FFFFFF', borderRadius: '22px', padding: '24px', border: '1px solid rgba(23, 74, 72, 0.14)', boxShadow: '0 10px 30px rgba(17, 45, 43, 0.07)', display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
