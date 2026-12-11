@@ -34,30 +34,11 @@ const MOODS = [
   { emoji: '🚀', label: 'Motivated & Ready' },
 ]
 
-const AVATAR_SUGGESTIONS = {
-  student: [
-    'Help me build a daily study timetable',
-    'I feel stressed before exams, guide me',
-    'How should I choose my career path?',
-  ],
-  founder: [
-    'How do I start my business on a small budget?',
-    'Help me price my products for good profit',
-    'How can I attract more local customers?',
-  ],
-  growth: [
-    'I want better daily study & morning habits',
-    'I overthink a lot, help me stay calm',
-    'How can I build more self-confidence?',
-  ],
-}
-
 const STAGES = [
   { x: 7.5, y: 86, t: 'Where you are now', d: 'Share your goals, worries and strengths in a short, private intake.' },
   { x: 47.5, y: 53, t: 'The plan', d: 'Build a clear step-by-step plan with a counsellor and AI support.' },
   { x: 92.5, y: 13, t: 'Where you are headed', d: 'Track your progress and celebrate every milestone you reach.' },
 ]
-
 const SERVICES = [
   {
     id: 'student',
@@ -84,13 +65,11 @@ const SERVICES = [
     items: ['21-Day Habit & Streak Tracker', 'Thought Challenger (Cognitive Reframing)', '1-on-1 Empathetic Mindset & Habit Chat'],
   },
 ]
-
 const PATHS = [
   { id: 'student', icon: 'cap', label: 'Student', tag: 'Study smarter, stress less, and choose your direction with confidence.', feats: ['Exam & Pomodoro Study Planner', 'Career & Skill-Gap Analyzer', '1-on-1 Live Academic Roadmap'], week: ['Mon: Map your subjects & weak topics', 'Wed: Complete two 25-min Pomodoro blocks', 'Fri: Review career skill-gap steps'] },
   { id: 'founder', icon: 'bag', label: 'Entrepreneur', tag: 'Turn big ideas into clear decisions and steady momentum.', feats: ['1-on-1 Live Business Roadmap & Stock Manager', 'Customer & Investor Roleplay Simulator', 'Break-Even & Profit Margin Calculator'], week: ['Mon: Finalize shop setup & materials', 'Wed: Practice customer negotiation roleplay', 'Fri: Check break-even & stock alerts'] },
   { id: 'growth', icon: 'sprout', label: 'Personal Growth', tag: 'Build habits, resilience and a life that feels like yours.', feats: ['21-Day Habit & Streak Tracker', 'Thought Challenger (Reframing)', 'Empathetic 1-on-1 Life Guidance'], week: ['Mon: Pick one 21-day daily habit', 'Wed: Reframe one stressful thought', 'Fri: Check in on your streak'] },
 ]
-
 const JOURNEY = [
   { t: 'Discover', d: 'Explore your strengths, values and what is weighing on you, with no pressure.' },
   { t: 'Plan', d: 'Turn what you learned into two or three clear goals you actually care about.' },
@@ -98,31 +77,26 @@ const JOURNEY = [
   { t: 'Reflect', d: 'Look back on your progress, notice patterns and adjust your plan.' },
   { t: 'Thrive', d: 'Build lasting habits and confidence, and set your next big goal.' },
 ]
-
 const GOALS = [{ t: 'Finish career quiz', p: 80 }, { t: '7-day journal streak', p: 60 }, { t: 'Weekly study plan', p: 40 }]
 const RINGS = [[72, 'Wellbeing', '#E9A69A'], [58, 'Goals', '#D6B779'], [85, 'Consistency', '#DCD5F4']]
 const BADGES = [['First check-in', true], ['3-day streak', true], ['Goal setter', false]]
-
 const STEPS = [
   { t: 'Create your account', d: 'Sign up free in under a minute. Your details stay private.' },
   { t: 'Tell us what you need', d: 'Pick a focus area and answer a few gentle questions.' },
   { t: 'Get your guidance', d: 'Chat with our AI guide, or book time with a human counsellor.' },
   { t: 'Grow and track', d: 'Set goals, log your mood and watch your progress build.' },
 ]
-
 const WHY = [
   ['Private by design', 'Your conversations and journals belong to you, and only you can see them.'],
   ['Human and AI together', 'Instant AI support any hour, with real counsellors for the moments that matter.'],
   ['One place for everything', 'Study, career, wellbeing and goals, together instead of scattered across apps.'],
   ['Made for beginners', 'Plain language, no pressure and no jargon. Start wherever you are.'],
 ]
-
 const QUOTES = [
   ['A.S.', 'Student', 'The study planner and calm check-ins made exam season feel manageable for the first time.'],
   ['R.M.', 'Founder', 'Writing down decisions helped me stop second-guessing and start moving again.'],
   ['K.P.', 'Working professional', 'Small daily reflections added up. I feel clearer about what I want next.'],
 ]
-
 const SOCIAL = [['in', 'LinkedIn'], ['ig', 'Instagram'], ['x', 'X'], ['yt', 'YouTube']]
 
 function Tilt({ className, children }) {
@@ -220,8 +194,13 @@ function AuthModal({ mode, setMode, onClose, onSuccess, recoveryTokens, clearRec
       return
     }
 
-    const url = signup ? `${API_URL}/auth/signup` : `${API_URL}/auth/login`
-    const payload = signup ? { email, password, full_name: fullName } : { email, password }
+    const url = signup
+      ? `${API_URL}/auth/signup`
+      : `${API_URL}/auth/login`
+
+    const payload = signup
+      ? { email, password, full_name: fullName }
+      : { email, password }
 
     try {
       const res = await fetch(url, {
@@ -230,10 +209,13 @@ function AuthModal({ mode, setMode, onClose, onSuccess, recoveryTokens, clearRec
         body: JSON.stringify(payload),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.detail || 'Authentication failed')
+
+      if (!res.ok) {
+        throw new Error(data.detail || 'Authentication failed')
+      }
 
       if (signup) {
-        onSuccess({ email: data.email, id: data.user_id, full_name: fullName }, 'Account created! Welcome to Pathway.')
+        onSuccess({ email: data.email, id: data.user_id }, 'Account created! Welcome to Pathway.')
       } else {
         localStorage.setItem('pathway_token', data.access_token)
         onSuccess(data.user, 'Logged in successfully!')
@@ -319,19 +301,9 @@ export default function App() {
   const [toast, setToast] = useState('')
   const [backendStatus, setBackendStatus] = useState('Checking...')
 
-  // Collapsible Sidebar, Live Avatar Mentor, File Upload & Profile View States
-  const [isSidebarOpen, setIsSidebarOpen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth > 768 : true))
-  const [counsellingMode, setCounsellingMode] = useState('text') // 'text' | 'avatar'
-  const [avatarGender, setAvatarGender] = useState('ananya') // 'ananya' | 'aarav'
-  const [avatarVoiceOn, setAvatarVoiceOn] = useState(true)
-  const [isSpeaking, setIsSpeaking] = useState(false)
-  const [attachedFile, setAttachedFile] = useState(null)
-  const [showProfileView, setShowProfileView] = useState(false)
-  const [allUserSessions, setAllUserSessions] = useState([])
-  const fileInputRef = useRef(null)
-
   // Core Counsellor States
   const [activeCounsellingField, setActiveCounsellingField] = useState(null)
+  // activeTool: 'chat' | 'strategy' | 'analyzer' | 'stock' | 'roleplay' | 'calculator' | 'study-planner' | 'career-gap' | 'habits' | 'reframe'
   const [activeTool, setActiveTool] = useState('chat')
   const [sessions, setSessions] = useState([])
   const [activeSessionId, setActiveSessionId] = useState(null)
@@ -369,7 +341,7 @@ export default function App() {
   const [stockAiLoading, setStockAiLoading] = useState(false)
 
   // Business Tool 4: Scenario Roleplay Simulator States
-  const [roleplayScenario, setRoleplayScenario] = useState('customer')
+  const [roleplayScenario, setRoleplayScenario] = useState('customer') // 'customer' | 'investor' | 'supplier'
   const [roleplayContext, setRoleplayContext] = useState('')
   const [roleplayStarted, setRoleplayStarted] = useState(false)
   const [roleplayMessages, setRoleplayMessages] = useState([])
@@ -404,7 +376,6 @@ export default function App() {
   const say = (m) => { setToast(m); setTimeout(() => setToast(''), 3000) }
   const nav = (id) => {
     setMenu(false)
-    setShowProfileView(false)
     if (activeCounsellingField) {
       setActiveCounsellingField(null)
       window.history.pushState(null, '', '/')
@@ -414,64 +385,6 @@ export default function App() {
     }
   }
   const openAuth = (m) => { setMenu(false); setAuth(m) }
-
-  // Fetch all sessions across all 3 fields for Profile Dashboard
-  const openProfileDashboard = async () => {
-    if (!user) {
-      openAuth('login')
-      return
-    }
-    setShowProfileView(true)
-    try {
-      const [sRes, fRes, gRes] = await Promise.all([
-        fetch(`${API_URL}/guidance/sessions/${user.id}/student`).then((r) => r.json()).catch(() => ({ sessions: [] })),
-        fetch(`${API_URL}/guidance/sessions/${user.id}/founder`).then((r) => r.json()).catch(() => ({ sessions: [] })),
-        fetch(`${API_URL}/guidance/sessions/${user.id}/growth`).then((r) => r.json()).catch(() => ({ sessions: [] })),
-      ])
-      const combined = [
-        ...(sRes.sessions || []).map((x) => ({ ...x, fieldLabel: 'Career & Student Guidance', fieldId: 'student' })),
-        ...(fRes.sessions || []).map((x) => ({ ...x, fieldLabel: 'Business Guidance', fieldId: 'founder' })),
-        ...(gRes.sessions || []).map((x) => ({ ...x, fieldLabel: 'Self-Development', fieldId: 'growth' })),
-      ]
-      setAllUserSessions(combined)
-    } catch {
-      setAllUserSessions([])
-    }
-  }
-
-  // Avatar Speech Output Helper
-  const speakAvatarText = (text) => {
-    if (!avatarVoiceOn || typeof window === 'undefined' || !('speechSynthesis' in window)) return
-    window.speechSynthesis.cancel()
-    const cleanText = text.replace(/[*#_`]/g, '')
-    const utter = new SpeechSynthesisUtterance(cleanText)
-    utter.lang = 'en-IN'
-    utter.rate = 1.0
-    utter.pitch = avatarGender === 'ananya' ? 1.15 : 0.92
-    utter.onstart = () => setIsSpeaking(true)
-    utter.onend = () => setIsSpeaking(false)
-    utter.onerror = () => setIsSpeaking(false)
-    window.speechSynthesis.speak(utter)
-  }
-
-  // File Upload Handler
-  const handleFileAttach = (e) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-    const reader = new FileReader()
-    reader.onload = () => {
-      const content = typeof reader.result === 'string' ? reader.result.slice(0, 3500) : ''
-      setAttachedFile({ name: file.name, type: file.type, textSnippet: content })
-      say(`Attached: ${file.name}`)
-    }
-    if (file.type.startsWith('text/') || /\.(txt|md|csv|json|py|js|html)$/i.test(file.name)) {
-      reader.readAsText(file)
-    } else {
-      setAttachedFile({ name: file.name, type: file.type, textSnippet: '' })
-      say(`Attached: ${file.name}`)
-    }
-    e.target.value = ''
-  }
 
   // Pomodoro Timer Countdown
   useEffect(() => {
@@ -621,7 +534,7 @@ export default function App() {
   const fetchSessionsList = async (userId, fieldId) => {
     if (!userId) return []
     try {
-      const res = await fetch(`${API_URL}/guidance/sessions/${userId}/${fieldId}`)
+      const res = await fetch(`http://localhost:8000/guidance/sessions/${userId}/${fieldId}`)
       const data = await res.json()
       setSessions(data?.sessions || [])
       return data?.sessions || []
@@ -636,7 +549,7 @@ export default function App() {
       return
     }
     try {
-      const res = await fetch(`${API_URL}/guidance/memory/${userId}/${fieldId}`)
+      const res = await fetch(`http://localhost:8000/guidance/memory/${userId}/${fieldId}`)
       const data = await res.json()
       setMemoryBanner(data?.has_memory ? data : null)
     } catch {
@@ -651,7 +564,7 @@ export default function App() {
     }
     setHabitsLoading(true)
     try {
-      const res = await fetch(`${API_URL}/guidance/growth/habits/${userId}`)
+      const res = await fetch(`http://localhost:8000/guidance/growth/habits/${userId}`)
       const data = await res.json()
       setHabits(data?.habits || [])
     } catch {
@@ -691,7 +604,7 @@ export default function App() {
 
   const handleCheckinHabit = async (habitId) => {
     try {
-      const res = await fetch(`${API_URL}/guidance/growth/habits/checkin/${habitId}`, {
+      const res = await fetch(`http://localhost:8000/guidance/growth/habits/checkin/${habitId}`, {
         method: 'POST',
       })
       const data = await res.json()
@@ -710,7 +623,7 @@ export default function App() {
   const handleDeleteHabit = async (habitId) => {
     setHabits((prev) => prev.filter((h) => h.id !== habitId))
     try {
-      await fetch(`${API_URL}/guidance/growth/habits/${habitId}`, { method: 'DELETE' })
+      await fetch(`http://localhost:8000/guidance/growth/habits/${habitId}`, { method: 'DELETE' })
       say('Habit removed')
     } catch {
       // Ignore
@@ -724,7 +637,7 @@ export default function App() {
     }
     setStockLoading(true)
     try {
-      const res = await fetch(`${API_URL}/inventory/${userId}`)
+      const res = await fetch(`http://localhost:8000/inventory/${userId}`)
       const data = await res.json()
       setStockItems(data?.items || [])
     } catch {
@@ -781,7 +694,7 @@ export default function App() {
       prev.map((it) => (it.id === itemId ? { ...it, quantity: safeQty } : it))
     )
     try {
-      await fetch(`${API_URL}/inventory/${itemId}`, {
+      await fetch(`http://localhost:8000/inventory/${itemId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ quantity: safeQty }),
@@ -794,7 +707,7 @@ export default function App() {
   const handleDeleteStockItem = async (itemId) => {
     setStockItems((prev) => prev.filter((it) => it.id !== itemId))
     try {
-      await fetch(`${API_URL}/inventory/${itemId}`, { method: 'DELETE' })
+      await fetch(`http://localhost:8000/inventory/${itemId}`, { method: 'DELETE' })
       say('Product removed')
     } catch {
       say('Could not delete product')
@@ -808,7 +721,7 @@ export default function App() {
     }
     setStockAiLoading(true)
     try {
-      const res = await fetch(`${API_URL}/inventory/ai-insights/${user.id}`, { method: 'POST' })
+      const res = await fetch(`http://localhost:8000/inventory/ai-insights/${user.id}`, { method: 'POST' })
       const data = await res.json()
       if (!res.ok) throw new Error(data.detail || 'Could not analyze stock')
       setStockAiAdvice(data.advice)
@@ -821,12 +734,10 @@ export default function App() {
 
   const loadSessionMessages = async (sessionId) => {
     setActiveTool('chat')
-    setShowProfileView(false)
     setActiveSessionId(sessionId)
     setHistoryLoading(true)
-    if (window.innerWidth <= 768) setIsSidebarOpen(false)
     try {
-      const res = await fetch(`${API_URL}/guidance/session/${sessionId}`)
+      const res = await fetch(`http://localhost:8000/guidance/session/${sessionId}`)
       const data = await res.json()
       const formatted = (data?.messages || []).map((m) => ({
         role: m.role,
@@ -844,14 +755,11 @@ export default function App() {
 
   const startNewChat = () => {
     setActiveTool('chat')
-    setShowProfileView(false)
     setActiveSessionId(null)
     setMessages([])
     setRoadmap(null)
     setChatInput('')
     setIntakeGoal('')
-    setAttachedFile(null)
-    if (window.innerWidth <= 768) setIsSidebarOpen(false)
     if (user?.id && activeCounsellingField) {
       fetchCrossSessionMemory(user.id, activeCounsellingField)
     }
@@ -860,10 +768,8 @@ export default function App() {
   const openCounsellingPage = async (fieldId) => {
     const svc = SERVICES.find((s) => s.id === fieldId) || SERVICES[0]
     setMenu(false)
-    setShowProfileView(false)
     setActiveCounsellingField(svc.id)
     setActiveTool('chat')
-    setIsSidebarOpen(window.innerWidth > 768)
     window.history.pushState(null, '', `#counselling/${svc.id}`)
     window.scrollTo({ top: 0, behavior: 'smooth' })
     setChatInput('')
@@ -871,7 +777,6 @@ export default function App() {
     setMessages([])
     setRoadmap(null)
     setIntakeGoal('')
-    setAttachedFile(null)
 
     if (user?.id) {
       await fetchSessionsList(user.id, svc.id)
@@ -885,8 +790,6 @@ export default function App() {
   }
 
   const goBackHome = () => {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel()
-    setShowProfileView(false)
     setActiveCounsellingField(null)
     window.history.pushState(null, '', '/')
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -895,7 +798,7 @@ export default function App() {
   const handleDeleteSession = async (e, sessionId) => {
     e.stopPropagation()
     try {
-      await fetch(`${API_URL}/guidance/session/${sessionId}`, { method: 'DELETE' })
+      await fetch(`http://localhost:8000/guidance/session/${sessionId}`, { method: 'DELETE' })
       const updated = sessions.filter((s) => s.session_id !== sessionId)
       setSessions(updated)
       if (activeSessionId === sessionId) startNewChat()
@@ -948,7 +851,6 @@ export default function App() {
     setUser(null)
     localStorage.removeItem('pathway_user')
     localStorage.removeItem('pathway_token')
-    setShowProfileView(false)
     setActiveCounsellingField(null)
     window.history.pushState(null, '', '/')
     say('Logged out')
@@ -985,7 +887,7 @@ export default function App() {
     setMessages([{ role: 'user', text: previewSummary }])
 
     try {
-      const res = await fetch(`${API_URL}${endpoint}`, {
+      const res = await fetch(`http://localhost:8000${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...payload, user_id: user?.id || null }),
@@ -1013,7 +915,7 @@ export default function App() {
 
   const handleRunStrategyBuilder = async (e) => {
     e.preventDefault()
-   if (!bizType.trim() || !bizBudget.trim() || !bizObjective.trim() || chatLoading) return
+    if (!bizType.trim() || !bizBudget.trim() || !bizObjective.trim() || chatLoading) return
     const summary = `Business Strategy Builder\n• Business Type: ${bizType}\n• Budget: ${bizBudget}\n• Objective: ${bizObjective}`
     await runAiToolEndpoint(
       '/guidance/business/strategy',
@@ -1022,7 +924,7 @@ export default function App() {
       'founder'
     )
     setBizType(''); setBizBudget(''); setBizObjective('')
-  
+  }
 
   const handleRunMarketAnalyzer = async (e) => {
     e.preventDefault()
@@ -1077,19 +979,12 @@ export default function App() {
   }
 
   const submitMessageToCounsellor = async (textToSend) => {
-    const rawText = textToSend.trim()
-    if ((!rawText && !attachedFile) || chatLoading || !activeCounsellingField) return
-
-    const fileNote = attachedFile
-      ? `\n📎 Attached File: ${attachedFile.name}${attachedFile.textSnippet ? `\nFile Content:\n${attachedFile.textSnippet}` : ''}`
-      : ''
-    const displayMsg = rawText || `Uploaded file: ${attachedFile.name}`
-    const fullPromptToBackend = `${rawText || 'Please review my attached file and guide me.'}${fileNote}`
+    const text = textToSend.trim()
+    if (!text || chatLoading || !activeCounsellingField) return
 
     setActiveTool('chat')
-    setMessages((prev) => [...prev, { role: 'user', text: attachedFile ? `${displayMsg} (📎 ${attachedFile.name})` : displayMsg }])
+    setMessages((prev) => [...prev, { role: 'user', text }])
     setChatInput('')
-    setAttachedFile(null)
     setChatLoading(true)
 
     try {
@@ -1097,7 +992,7 @@ export default function App() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          message: fullPromptToBackend,
+          message: text,
           path: activeCounsellingField,
           user_id: user?.id || null,
           session_id: activeSessionId,
@@ -1113,10 +1008,6 @@ export default function App() {
         text: b,
       }))
       setMessages((prev) => [...prev, ...aiBubbles])
-
-      if (counsellingMode === 'avatar') {
-        speakAvatarText(aiBubbles.map((b) => b.text).join(' '))
-      }
 
       if (data.roadmap && Array.isArray(data.roadmap.steps) && data.roadmap.steps.length > 0) {
         setRoadmap(data.roadmap)
@@ -1158,7 +1049,7 @@ export default function App() {
 
   useEffect(() => {
     if (!user?.id) return
-    fetch(`${API_URL}/profile/${user.id}`)
+    fetch(`http://localhost:8000/profile/${user.id}`)
       .then((res) => res.json())
       .then((data) => {
         if (data?.selected_path) {
@@ -1223,6 +1114,7 @@ export default function App() {
     (it) => Number(it.quantity || 0) <= Number(it.low_stock_limit || 5)
   ).length
 
+  // Financial Calculator Live Numbers
   const numCost = parseFloat(calcCostPrice) || 0
   const numSell = parseFloat(calcSellPrice) || 0
   const numFixed = parseFloat(calcFixedCosts) || 0
@@ -1232,149 +1124,6 @@ export default function App() {
   const breakEvenRevenue = breakEvenUnits ? breakEvenUnits * numSell : null
 
   const hideBottomChatBar = ['stock', 'habits', 'roleplay', 'calculator'].includes(activeTool)
-  const mentorDisplayName = avatarGender === 'ananya' ? 'Ananya' : 'Aarav'
-  const latestAiMessage = [...messages].reverse().find((m) => m.role === 'ai')?.text
-  const avatarCaptionText =
-    latestAiMessage ||
-    (isStudent
-      ? `Hello! I am ${mentorDisplayName}, your Pathway Academic Mentor. What study goal or exam plan would you like help with today?`
-      : isBusiness
-      ? `Hello! I am ${mentorDisplayName}, your Pathway Business Mentor. Tell me about your business idea or next milestone.`
-      : `Hello! I am ${mentorDisplayName}, your Pathway Self-Development Coach. What is one habit or area of life you want to improve right now?`)
-
-  // User Display Name & Initials for Sidebar Card & Profile Dashboard
-  const displayUserName =
-    user?.user_metadata?.full_name ||
-    user?.full_name ||
-    (user?.email ? user.email.split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) : 'Guest User')
-  const userInitial = (displayUserName || 'P').charAt(0).toUpperCase()
-
-  // Profile Dashboard Metrics
-  const totalRoadmapSteps = roadmap?.steps?.length || 0
-  const completedRoadmapSteps = roadmap?.steps?.filter((st) => st.status === 'completed').length || 0
-  const completionPct = totalRoadmapSteps > 0 ? Math.round((completedRoadmapSteps / totalRoadmapSteps) * 100) : 0
-  const studentCount = allUserSessions.filter((s) => s.fieldId === 'student').length
-  const founderCount = allUserSessions.filter((s) => s.fieldId === 'founder').length
-  const growthCount = allUserSessions.filter((s) => s.fieldId === 'growth').length
-
-  // PROFILE & PROGRESS FULL-SCREEN VIEW
-  if (showProfileView && user) {
-    return (
-      <div style={{ minHeight: '100vh', background: '#F3EFE6', padding: '24px 16px', display: 'flex', justifyContent: 'center', alignItems: 'flex-start', color: '#1E2422' }}>
-        <div style={{ maxWidth: '820px', width: '100%', background: '#FFFFFF', borderRadius: '24px', padding: '28px', boxShadow: '0 10px 34px rgba(17, 45, 43, 0.08)', border: '1px solid rgba(23, 74, 72, 0.12)', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          {/* Top Bar */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-            <button
-              type="button"
-              onClick={() => setShowProfileView(false)}
-              style={{ background: 'none', border: 'none', color: '#174A48', fontSize: '14px', fontWeight: 600, cursor: 'pointer', padding: 0 }}
-            >
-              ← Back to Chat
-            </button>
-            <button
-              type="button"
-              onClick={() => nav('services')}
-              style={{ background: '#FAF8F3', border: '1px solid #174A48', color: '#174A48', borderRadius: '999px', padding: '7px 16px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
-            >
-              Explore Services
-            </button>
-          </div>
-
-          {/* User Identity Card */}
-          <div style={{ background: '#FAF8F3', borderRadius: '18px', padding: '20px', border: '1px solid rgba(23, 74, 72, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '14px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-              <div style={{ width: '56px', height: '56px', borderRadius: '50%', background: '#174A48', color: '#D6B779', fontSize: '22px', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                {userInitial}
-              </div>
-              <div>
-                <h2 style={{ fontFamily: 'Georgia, serif', fontSize: '22px', margin: 0, color: '#142624' }}>{displayUserName}</h2>
-                <div style={{ fontSize: '13px', color: '#5F6966', margin: '3px 0 6px' }}>{user.email}</div>
-                <span style={{ display: 'inline-block', background: '#E8F4F2', color: '#174A48', fontSize: '11px', fontWeight: 700, padding: '3px 10px', borderRadius: '999px' }}>
-                  Active Counseling Profile
-                </span>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleLogout}
-              style={{ background: '#FFFFFF', border: '1px solid rgba(176, 58, 46, 0.35)', color: '#B03A2E', borderRadius: '10px', padding: '9px 16px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
-            >
-              Logout Account
-            </button>
-          </div>
-
-          {/* 3 Summary Stat Boxes */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '14px' }}>
-            <div style={{ background: '#FAF8F3', borderRadius: '16px', padding: '18px', border: '1px solid rgba(23, 74, 72, 0.1)' }}>
-              <div style={{ fontSize: '12px', color: '#5F6966', fontWeight: 600 }}>Total Counseling Chats</div>
-              <div style={{ fontSize: '28px', fontWeight: 700, color: '#174A48', marginTop: '6px' }}>{allUserSessions.length}</div>
-            </div>
-            <div style={{ background: '#FAF8F3', borderRadius: '16px', padding: '18px', border: '1px solid rgba(23, 74, 72, 0.1)' }}>
-              <div style={{ fontSize: '12px', color: '#5F6966', fontWeight: 600 }}>Roadmap Tasks Done</div>
-              <div style={{ fontSize: '28px', fontWeight: 700, color: '#174A48', marginTop: '6px' }}>{completedRoadmapSteps}/{totalRoadmapSteps}</div>
-            </div>
-            <div style={{ background: '#FAF8F3', borderRadius: '16px', padding: '18px', border: '1px solid rgba(23, 74, 72, 0.1)' }}>
-              <div style={{ fontSize: '12px', color: '#5F6966', fontWeight: 600 }}>Overall Completion</div>
-              <div style={{ fontSize: '28px', fontWeight: 700, color: '#174A48', marginTop: '6px' }}>{completionPct}%</div>
-            </div>
-          </div>
-
-          {/* Bottom 2 Columns: Sessions by Counselor & Recent Activity */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px' }}>
-            <div style={{ background: '#FAF8F3', borderRadius: '18px', padding: '20px', border: '1px solid rgba(23, 74, 72, 0.1)' }}>
-              <h3 style={{ fontFamily: 'Georgia, serif', fontSize: '17px', color: '#174A48', margin: '0 0 14px' }}>
-                Sessions by Counselor
-              </h3>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '14px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span>Student & Career Guidance</span>
-                  <strong>{studentCount}</strong>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span>Business Guidance</span>
-                  <strong>{founderCount}</strong>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span>Self-Development</span>
-                  <strong>{growthCount}</strong>
-                </div>
-              </div>
-            </div>
-
-            <div style={{ background: '#FAF8F3', borderRadius: '18px', padding: '20px', border: '1px solid rgba(23, 74, 72, 0.1)' }}>
-              <h3 style={{ fontFamily: 'Georgia, serif', fontSize: '17px', color: '#174A48', margin: '0 0 14px' }}>
-                Recent Activity
-              </h3>
-              {allUserSessions.length === 0 ? (
-                <p style={{ fontSize: '13px', color: '#5F6966', margin: 0 }}>No counseling chats yet. Start a conversation to track your progress!</p>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  {allUserSessions.slice(0, 5).map((act) => (
-                    <div
-                      key={act.session_id}
-                      onClick={async () => {
-                        setActiveCounsellingField(act.fieldId)
-                        await fetchSessionsList(user.id, act.fieldId)
-                        await loadSessionMessages(act.session_id)
-                      }}
-                      style={{ background: '#FFFFFF', borderRadius: '10px', padding: '10px 12px', border: '1px solid rgba(23, 74, 72, 0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', cursor: 'pointer', fontSize: '13px' }}
-                    >
-                      <span style={{ fontWeight: 600, color: '#142624', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {act.title}
-                      </span>
-                      <span style={{ fontSize: '11px', color: '#6E7572', flexShrink: 0 }}>{act.fieldLabel}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-        {toast && <div className="toast" role="status">{toast}</div>}
-      </div>
-    )
-  }
 
   if (activeCounsellingField) {
     return (
@@ -1387,52 +1136,49 @@ export default function App() {
         color: '#1E2422',
         fontFamily: 'inherit'
       }}>
-        {/* 1. LEFT DARK SIDEBAR (COLLAPSIBLE) */}
+        {/* 1. LEFT DARK SIDEBAR */}
         <aside style={{
-          width: isSidebarOpen ? '260px' : '0px',
-          minWidth: isSidebarOpen ? '245px' : '0px',
+          width: '260px',
+          minWidth: '235px',
           background: '#111918',
           color: '#EAE6DD',
           display: 'flex',
           flexDirection: 'column',
-          padding: isSidebarOpen ? '20px 14px' : '0px',
-          borderRight: isSidebarOpen ? '1px solid rgba(255,255,255,0.08)' : 'none',
-          overflow: 'hidden',
-          opacity: isSidebarOpen ? 1 : 0,
-          transition: 'all 0.25s ease',
-          flexShrink: 0,
+          padding: '20px 14px',
+          borderRight: '1px solid rgba(255,255,255,0.08)'
         }}>
-          <div style={{ fontFamily: 'Georgia, serif', fontSize: '22px', fontWeight: 700, color: '#D6B779', marginBottom: '16px', paddingLeft: '4px', whiteSpace: 'nowrap' }}>
+          <div style={{ fontFamily: 'Georgia, serif', fontSize: '22px', fontWeight: 700, color: '#D6B779', marginBottom: '16px', paddingLeft: '4px' }}>
             Pathway AI
           </div>
 
           <button
             type="button"
             onClick={startNewChat}
-            style={{ width: '100%', padding: '10px 12px', borderRadius: '10px', background: 'transparent', border: '1px solid rgba(255, 255, 255, 0.22)', color: '#F5F2EB', fontSize: '13px', fontWeight: 500, textAlign: 'left', cursor: 'pointer', marginBottom: '18px', display: 'flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap' }}
+            style={{ width: '100%', padding: '10px 12px', borderRadius: '10px', background: 'transparent', border: '1px solid rgba(255, 255, 255, 0.22)', color: '#F5F2EB', fontSize: '13px', fontWeight: 500, textAlign: 'left', cursor: 'pointer', marginBottom: '18px', display: 'flex', alignItems: 'center', gap: '8px' }}
           >
             <span>+</span>
             <span>New Chat</span>
           </button>
 
+          {/* FIELD-SPECIFIC DEDICATED TOOLS IN SIDEBAR */}
           {isBusiness && (
             <div style={{ marginBottom: '18px' }}>
               <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.09em', textTransform: 'uppercase', color: '#7E8C89', paddingLeft: '6px', marginBottom: '6px' }}>
                 BUSINESS TOOLS
               </div>
-              <button type="button" onClick={() => { setActiveTool('strategy'); if (window.innerWidth <= 768) setIsSidebarOpen(false) }} style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: 'none', background: activeTool === 'strategy' ? 'rgba(214, 183, 121, 0.18)' : 'transparent', color: activeTool === 'strategy' ? '#D6B779' : '#EAE6DD', fontSize: '12px', fontWeight: 600, textAlign: 'left', cursor: 'pointer', marginBottom: '3px' }}>
+              <button type="button" onClick={() => setActiveTool('strategy')} style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: 'none', background: activeTool === 'strategy' ? 'rgba(214, 183, 121, 0.18)' : 'transparent', color: activeTool === 'strategy' ? '#D6B779' : '#EAE6DD', fontSize: '12px', fontWeight: 600, textAlign: 'left', cursor: 'pointer', marginBottom: '3px' }}>
                 1. Business Strategy Builder
               </button>
-              <button type="button" onClick={() => { setActiveTool('analyzer'); if (window.innerWidth <= 768) setIsSidebarOpen(false) }} style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: 'none', background: activeTool === 'analyzer' ? 'rgba(214, 183, 121, 0.18)' : 'transparent', color: activeTool === 'analyzer' ? '#D6B779' : '#EAE6DD', fontSize: '12px', fontWeight: 600, textAlign: 'left', cursor: 'pointer', marginBottom: '3px' }}>
+              <button type="button" onClick={() => setActiveTool('analyzer')} style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: 'none', background: activeTool === 'analyzer' ? 'rgba(214, 183, 121, 0.18)' : 'transparent', color: activeTool === 'analyzer' ? '#D6B779' : '#EAE6DD', fontSize: '12px', fontWeight: 600, textAlign: 'left', cursor: 'pointer', marginBottom: '3px' }}>
                 2. Market & Competitor Analyzer
               </button>
-              <button type="button" onClick={() => { openStockManager(); if (window.innerWidth <= 768) setIsSidebarOpen(false) }} style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: 'none', background: activeTool === 'stock' ? 'rgba(214, 183, 121, 0.18)' : 'transparent', color: activeTool === 'stock' ? '#D6B779' : '#EAE6DD', fontSize: '12px', fontWeight: 600, textAlign: 'left', cursor: 'pointer', marginBottom: '3px' }}>
+              <button type="button" onClick={openStockManager} style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: 'none', background: activeTool === 'stock' ? 'rgba(214, 183, 121, 0.18)' : 'transparent', color: activeTool === 'stock' ? '#D6B779' : '#EAE6DD', fontSize: '12px', fontWeight: 600, textAlign: 'left', cursor: 'pointer', marginBottom: '3px' }}>
                 3. Stock & Inventory Manager
               </button>
-              <button type="button" onClick={() => { setActiveTool('roleplay'); setRoleplayStarted(false); setRoleplayScorecard(''); setRoleplayMessages([]); if (window.innerWidth <= 768) setIsSidebarOpen(false) }} style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: 'none', background: activeTool === 'roleplay' ? 'rgba(214, 183, 121, 0.18)' : 'transparent', color: activeTool === 'roleplay' ? '#D6B779' : '#EAE6DD', fontSize: '12px', fontWeight: 600, textAlign: 'left', cursor: 'pointer', marginBottom: '3px' }}>
+              <button type="button" onClick={() => { setActiveTool('roleplay'); setRoleplayStarted(false); setRoleplayScorecard(''); setRoleplayMessages([]) }} style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: 'none', background: activeTool === 'roleplay' ? 'rgba(214, 183, 121, 0.18)' : 'transparent', color: activeTool === 'roleplay' ? '#D6B779' : '#EAE6DD', fontSize: '12px', fontWeight: 600, textAlign: 'left', cursor: 'pointer', marginBottom: '3px' }}>
                 4. Scenario Simulator (Roleplay)
               </button>
-              <button type="button" onClick={() => { setActiveTool('calculator'); if (window.innerWidth <= 768) setIsSidebarOpen(false) }} style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: 'none', background: activeTool === 'calculator' ? 'rgba(214, 183, 121, 0.18)' : 'transparent', color: activeTool === 'calculator' ? '#D6B779' : '#EAE6DD', fontSize: '12px', fontWeight: 600, textAlign: 'left', cursor: 'pointer' }}>
+              <button type="button" onClick={() => setActiveTool('calculator')} style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: 'none', background: activeTool === 'calculator' ? 'rgba(214, 183, 121, 0.18)' : 'transparent', color: activeTool === 'calculator' ? '#D6B779' : '#EAE6DD', fontSize: '12px', fontWeight: 600, textAlign: 'left', cursor: 'pointer' }}>
                 5. Break-Even & Margin Calc
               </button>
             </div>
@@ -1443,10 +1189,10 @@ export default function App() {
               <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.09em', textTransform: 'uppercase', color: '#7E8C89', paddingLeft: '6px', marginBottom: '6px' }}>
                 STUDENT TOOLS
               </div>
-              <button type="button" onClick={() => { setActiveTool('study-planner'); if (window.innerWidth <= 768) setIsSidebarOpen(false) }} style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: 'none', background: activeTool === 'study-planner' ? 'rgba(214, 183, 121, 0.18)' : 'transparent', color: activeTool === 'study-planner' ? '#D6B779' : '#EAE6DD', fontSize: '12px', fontWeight: 600, textAlign: 'left', cursor: 'pointer', marginBottom: '3px' }}>
+              <button type="button" onClick={() => setActiveTool('study-planner')} style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: 'none', background: activeTool === 'study-planner' ? 'rgba(214, 183, 121, 0.18)' : 'transparent', color: activeTool === 'study-planner' ? '#D6B779' : '#EAE6DD', fontSize: '12px', fontWeight: 600, textAlign: 'left', cursor: 'pointer', marginBottom: '3px' }}>
                 1. Exam & Pomodoro Planner
               </button>
-              <button type="button" onClick={() => { setActiveTool('career-gap'); if (window.innerWidth <= 768) setIsSidebarOpen(false) }} style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: 'none', background: activeTool === 'career-gap' ? 'rgba(214, 183, 121, 0.18)' : 'transparent', color: activeTool === 'career-gap' ? '#D6B779' : '#EAE6DD', fontSize: '12px', fontWeight: 600, textAlign: 'left', cursor: 'pointer' }}>
+              <button type="button" onClick={() => setActiveTool('career-gap')} style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: 'none', background: activeTool === 'career-gap' ? 'rgba(214, 183, 121, 0.18)' : 'transparent', color: activeTool === 'career-gap' ? '#D6B779' : '#EAE6DD', fontSize: '12px', fontWeight: 600, textAlign: 'left', cursor: 'pointer' }}>
                 2. Career & Skill-Gap Analyzer
               </button>
             </div>
@@ -1457,10 +1203,10 @@ export default function App() {
               <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.09em', textTransform: 'uppercase', color: '#7E8C89', paddingLeft: '6px', marginBottom: '6px' }}>
                 SELF-DEVELOPMENT TOOLS
               </div>
-              <button type="button" onClick={() => { openHabitsTracker(); if (window.innerWidth <= 768) setIsSidebarOpen(false) }} style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: 'none', background: activeTool === 'habits' ? 'rgba(214, 183, 121, 0.18)' : 'transparent', color: activeTool === 'habits' ? '#D6B779' : '#EAE6DD', fontSize: '12px', fontWeight: 600, textAlign: 'left', cursor: 'pointer', marginBottom: '3px' }}>
+              <button type="button" onClick={openHabitsTracker} style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: 'none', background: activeTool === 'habits' ? 'rgba(214, 183, 121, 0.18)' : 'transparent', color: activeTool === 'habits' ? '#D6B779' : '#EAE6DD', fontSize: '12px', fontWeight: 600, textAlign: 'left', cursor: 'pointer', marginBottom: '3px' }}>
                 1. 21-Day Habit Tracker
               </button>
-              <button type="button" onClick={() => { setActiveTool('reframe'); if (window.innerWidth <= 768) setIsSidebarOpen(false) }} style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: 'none', background: activeTool === 'reframe' ? 'rgba(214, 183, 121, 0.18)' : 'transparent', color: activeTool === 'reframe' ? '#D6B779' : '#EAE6DD', fontSize: '12px', fontWeight: 600, textAlign: 'left', cursor: 'pointer' }}>
+              <button type="button" onClick={() => setActiveTool('reframe')} style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: 'none', background: activeTool === 'reframe' ? 'rgba(214, 183, 121, 0.18)' : 'transparent', color: activeTool === 'reframe' ? '#D6B779' : '#EAE6DD', fontSize: '12px', fontWeight: 600, textAlign: 'left', cursor: 'pointer' }}>
                 2. Thought Challenger (Reframe)
               </button>
             </div>
@@ -1527,266 +1273,43 @@ export default function App() {
           <button
             type="button"
             onClick={goBackHome}
-            style={{ marginTop: '12px', width: '100%', padding: '10px 12px', borderRadius: '10px', background: 'transparent', border: '1px solid rgba(255, 255, 255, 0.2)', color: '#EAE6DD', fontSize: '13px', fontWeight: 500, cursor: 'pointer', textAlign: 'center', whiteSpace: 'nowrap' }}
+            style={{ marginTop: '12px', width: '100%', padding: '10px 12px', borderRadius: '10px', background: 'transparent', border: '1px solid rgba(255, 255, 255, 0.2)', color: '#EAE6DD', fontSize: '13px', fontWeight: 500, cursor: 'pointer', textAlign: 'center' }}
           >
             ← Back to Pathway
           </button>
-
-          {/* BOTTOM PROFILE CARD (OPENS PROFILE & PROGRESS DASHBOARD) */}
-          {user && (
-            <button
-              type="button"
-              onClick={openProfileDashboard}
-              style={{
-                marginTop: '10px',
-                width: '100%',
-                padding: '10px',
-                borderRadius: '12px',
-                background: 'rgba(214, 183, 121, 0.12)',
-                border: '1px solid rgba(214, 183, 121, 0.28)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '10px',
-                cursor: 'pointer',
-                textAlign: 'left',
-              }}
-            >
-              <div style={{ width: '34px', height: '34px', borderRadius: '50%', background: '#D6B779', color: '#111918', fontWeight: 700, fontSize: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                {userInitial}
-              </div>
-              <div style={{ overflow: 'hidden' }}>
-                <div style={{ fontSize: '13px', fontWeight: 700, color: '#FFFFFF', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {displayUserName}
-                </div>
-                <div style={{ fontSize: '11px', color: '#D6B779', whiteSpace: 'nowrap' }}>
-                  View Profile & Progress
-                </div>
-              </div>
-            </button>
-          )}
         </aside>
 
         {/* 2. CENTER WORKSPACE */}
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', height: '100vh', background: '#F3EFE6', minWidth: 0 }}>
-          <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 18px', borderBottom: '1px solid rgba(30, 36, 34, 0.08)', gap: '10px', flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <button
-                type="button"
-                onClick={() => setIsSidebarOpen((prev) => !prev)}
-                title={isSidebarOpen ? 'Hide Sidebar' : 'Show Sidebar'}
-                aria-label="Toggle sidebar"
-                style={{
-                  width: '36px',
-                  height: '36px',
-                  borderRadius: '9px',
-                  border: '1px solid rgba(23, 74, 72, 0.22)',
-                  background: '#FFFFFF',
-                  color: '#174A48',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
-                  flexShrink: 0,
-                }}
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <rect width="18" height="18" x="3" y="3" rx="2" />
-                  <path d="M9 3v18" />
-                </svg>
-              </button>
-
-              <div>
-                <div style={{ fontFamily: 'Georgia, serif', fontSize: '18px', fontWeight: 700, color: '#174A48' }}>
-                  {activeService.shortLabel}
-                </div>
-                <div style={{ fontSize: '11px', color: '#6E7572' }}>
-                  1-on-1 Interactive Counselling · Powered by Pathway AI
-                </div>
+          <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 24px', borderBottom: '1px solid rgba(30, 36, 34, 0.08)', gap: '12px', flexWrap: 'wrap' }}>
+            <div>
+              <div style={{ fontFamily: 'Georgia, serif', fontSize: '19px', fontWeight: 700, color: '#174A48' }}>
+                {activeService.shortLabel}
+              </div>
+              <div style={{ fontSize: '12px', color: '#6E7572' }}>
+                1-on-1 Interactive Counselling · Powered by Pathway AI
               </div>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               <div style={{ display: 'inline-flex', background: '#E8E2D5', padding: '3px', borderRadius: '999px', fontSize: '12px' }}>
-                <button
-                  type="button"
-                  onClick={() => { setCounsellingMode('text'); setActiveTool('chat') }}
-                  style={{ border: 'none', borderRadius: '999px', padding: '5px 11px', background: counsellingMode === 'text' ? '#174A48' : 'transparent', color: counsellingMode === 'text' ? '#FFFFFF' : '#1E2422', fontWeight: 600, cursor: 'pointer' }}
-                >
-                  Text Counselling
+                <button type="button" onClick={() => setPersona('empathetic')} style={{ border: 'none', borderRadius: '999px', padding: '5px 11px', background: persona === 'empathetic' ? '#174A48' : 'transparent', color: persona === 'empathetic' ? '#FFFFFF' : '#1E2422', fontWeight: 600, cursor: 'pointer' }}>
+                  Empathetic Listener
                 </button>
-                <button
-                  type="button"
-                  onClick={() => { setCounsellingMode('avatar'); setActiveTool('chat') }}
-                  style={{ border: 'none', borderRadius: '999px', padding: '5px 11px', background: counsellingMode === 'avatar' ? '#174A48' : 'transparent', color: counsellingMode === 'avatar' ? '#FFFFFF' : '#1E2422', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px' }}
-                >
-                  <span style={{ color: '#D6B779' }}>●</span> Live Avatar Mentor
+                <button type="button" onClick={() => setPersona('practical')} style={{ border: 'none', borderRadius: '999px', padding: '5px 11px', background: persona === 'practical' ? '#174A48' : 'transparent', color: persona === 'practical' ? '#FFFFFF' : '#1E2422', fontWeight: 600, cursor: 'pointer' }}>
+                  Practical Mentor
                 </button>
               </div>
 
-              {counsellingMode === 'text' && (
-                <div style={{ display: 'inline-flex', background: '#E8E2D5', padding: '3px', borderRadius: '999px', fontSize: '12px' }}>
-                  <button type="button" onClick={() => setPersona('empathetic')} style={{ border: 'none', borderRadius: '999px', padding: '5px 10px', background: persona === 'empathetic' ? '#174A48' : 'transparent', color: persona === 'empathetic' ? '#FFFFFF' : '#1E2422', fontWeight: 600, cursor: 'pointer' }}>
-                    Empathetic
-                  </button>
-                  <button type="button" onClick={() => setPersona('practical')} style={{ border: 'none', borderRadius: '999px', padding: '5px 10px', background: persona === 'practical' ? '#174A48' : 'transparent', color: persona === 'practical' ? '#FFFFFF' : '#1E2422', fontWeight: 600, cursor: 'pointer' }}>
-                    Practical
-                  </button>
-                </div>
-              )}
-
-              <button type="button" onClick={goBackHome} style={{ background: 'none', border: 'none', color: '#1E2422', fontSize: '13px', fontWeight: 500, cursor: 'pointer', paddingLeft: '6px' }}>
+              <button type="button" onClick={goBackHome} style={{ background: 'none', border: 'none', color: '#1E2422', fontSize: '14px', fontWeight: 500, cursor: 'pointer', paddingLeft: '8px' }}>
                 Back
               </button>
             </div>
           </header>
 
-          <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', padding: '16px 20px' }}>
-            {counsellingMode === 'avatar' && activeTool === 'chat' ? (
-              <div style={{
-                maxWidth: '640px',
-                width: '100%',
-                margin: 'auto',
-                background: 'linear-gradient(160deg, #174A48 0%, #112D2B 100%)',
-                borderRadius: '22px',
-                padding: '20px',
-                color: '#F7F5F0',
-                boxShadow: '0 14px 36px rgba(17, 45, 43, 0.22)',
-                border: '1px solid rgba(214, 183, 121, 0.35)',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: '14px',
-              }}>
-                <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                  <span style={{ background: 'rgba(255,255,255,0.12)', padding: '4px 10px', borderRadius: '999px', fontSize: '11px', fontWeight: 700, letterSpacing: '0.06em', color: '#D6B779' }}>
-                    ● {isSpeaking ? 'SPEAKING...' : chatLoading ? 'THINKING...' : 'LIVE READY'}
-                  </span>
-
-                  <div style={{ display: 'inline-flex', background: 'rgba(0,0,0,0.28)', padding: '3px', borderRadius: '999px', fontSize: '12px' }}>
-                    <button
-                      type="button"
-                      onClick={() => setAvatarGender('ananya')}
-                      style={{ border: 'none', borderRadius: '999px', padding: '4px 12px', background: avatarGender === 'ananya' ? '#D6B779' : 'transparent', color: avatarGender === 'ananya' ? '#112D2B' : '#EAE6DD', fontWeight: 700, cursor: 'pointer' }}
-                    >
-                      Ananya (She)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setAvatarGender('aarav')}
-                      style={{ border: 'none', borderRadius: '999px', padding: '4px 12px', background: avatarGender === 'aarav' ? '#D6B779' : 'transparent', color: avatarGender === 'aarav' ? '#112D2B' : '#EAE6DD', fontWeight: 700, cursor: 'pointer' }}
-                    >
-                      Aarav (He)
-                    </button>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setAvatarVoiceOn((v) => !v)}
-                    style={{ border: '1px solid rgba(214,183,121,0.4)', borderRadius: '999px', padding: '4px 10px', background: 'rgba(255,255,255,0.1)', color: '#F7F5F0', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}
-                  >
-                    {avatarVoiceOn ? '🔊 On' : '🔇 Off'}
-                  </button>
-                </div>
-
-                {/* Circular Avatar Portrait — ANANYA HIJABI + AARAV */}
-                <div style={{
-                  width: '124px',
-                  height: '124px',
-                  borderRadius: '50%',
-                  border: isSpeaking ? '3px solid #D6B779' : '2px solid rgba(214, 183, 121, 0.55)',
-                  boxShadow: isSpeaking ? '0 0 24px rgba(214, 183, 121, 0.5)' : '0 6px 18px rgba(0,0,0,0.25)',
-                  background: '#225855',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  overflow: 'hidden',
-                  transition: 'all 0.25s ease',
-                }}>
-                  {avatarGender === 'ananya' ? (
-                    /* ANANYA IN ELEGANT CREAM & GOLD-TRIMMED HIJAB */
-                    <svg viewBox="0 0 120 120" width="116" height="116">
-                      <circle cx="60" cy="60" r="58" fill="#1E4E4B" />
-                      {/* Hijab outer drape */}
-                      <path d="M27 56 C27 24, 93 24, 93 56 L96 112 L24 112 Z" fill="#F7F5F0" stroke="#D6B779" strokeWidth="1.8" />
-                      {/* Inner hijab shadow fold */}
-                      <path d="M35 54 C35 30, 85 30, 85 54 C85 74, 74 84, 60 84 C46 84, 35 74, 35 54 Z" fill="#E8E1D3" />
-                      {/* Hijab shoulder drape */}
-                      <path d="M26 112 C34 86, 86 86, 94 112 Z" fill="#D6B779" />
-                      <path d="M36 86 Q60 98 84 86 L88 112 L32 112 Z" fill="#F7F5F0" />
-                      {/* Face */}
-                      <ellipse cx="60" cy="54" rx="18" ry="21" fill="#F6CFAF" />
-                      {/* Eyebrows */}
-                      <path d="M47 47 Q52 45 56 47" stroke="#2C221E" strokeWidth="1.6" fill="none" strokeLinecap="round" />
-                      <path d="M64 47 Q68 45 73 47" stroke="#2C221E" strokeWidth="1.6" fill="none" strokeLinecap="round" />
-                      {/* Eyes */}
-                      <circle cx="52" cy="53" r="2.3" fill="#1E2422" />
-                      <circle cx="68" cy="53" r="2.3" fill="#1E2422" />
-                      {/* Warm smile / speaking mouth */}
-                      <path d={isSpeaking ? 'M54 64 Q60 70 66 64 Q60 60 54 64 Z' : 'M53 64 Q60 69 67 64'} stroke="#8C3B3B" strokeWidth="2.2" fill={isSpeaking ? '#8C3B3B' : 'none'} strokeLinecap="round" />
-                    </svg>
-                  ) : (
-                    <svg viewBox="0 0 120 120" width="116" height="116">
-                      <circle cx="60" cy="60" r="58" fill="#1E4E4B" />
-                      <path d="M24 112 C30 86, 90 86, 96 112 Z" fill="#D6B779" />
-                      <path d="M46 89 L60 104 L74 89 Z" fill="#112D2B" />
-                      <rect x="52" y="72" width="16" height="18" rx="6" fill="#E8B992" />
-                      <ellipse cx="60" cy="54" rx="20" ry="23" fill="#EFC29C" />
-                      <path d="M39 49 C39 30, 81 30, 81 49 C78 39, 42 39, 39 49 Z" fill="#1B1B1E" />
-                      <circle cx="52" cy="53" r="2.3" fill="#1E2422" />
-                      <circle cx="68" cy="53" r="2.3" fill="#1E2422" />
-                      <path d={isSpeaking ? 'M54 64 Q60 70 66 64 Q60 60 54 64 Z' : 'M53 64 Q60 69 67 64'} stroke="#7A3535" strokeWidth="2.2" fill={isSpeaking ? '#7A3535' : 'none'} strokeLinecap="round" />
-                    </svg>
-                  )}
-                </div>
-
-                <div style={{ textAlign: 'center' }}>
-                  <h2 style={{ fontFamily: 'Georgia, serif', fontSize: '21px', margin: 0, color: '#FFFFFF' }}>
-                    {mentorDisplayName} · Your Pathway Mentor
-                  </h2>
-                  <p style={{ fontSize: '12px', color: '#D6B779', margin: '4px 0 0' }}>
-                    Tap the mic below to speak directly or type your question
-                  </p>
-                </div>
-
-                <div style={{
-                  width: '100%',
-                  background: 'rgba(255, 255, 255, 0.08)',
-                  border: '1px solid rgba(214, 183, 121, 0.25)',
-                  borderRadius: '14px',
-                  padding: '14px 16px',
-                  maxHeight: '160px',
-                  overflowY: 'auto',
-                }}>
-                  <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.08em', color: '#D6B779', marginBottom: '5px' }}>
-                    LIVE CAPTIONS
-                  </div>
-                  <div style={{ fontSize: '14px', lineHeight: '1.55', color: '#F7F5F0', whiteSpace: 'pre-wrap' }}>
-                    <FormatMessage text={avatarCaptionText} />
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'center' }}>
-                  {(AVATAR_SUGGESTIONS[activeCounsellingField] || AVATAR_SUGGESTIONS.student).map((q) => (
-                    <button
-                      key={q}
-                      type="button"
-                      onClick={() => submitMessageToCounsellor(q)}
-                      style={{
-                        background: 'rgba(255,255,255,0.1)',
-                        border: '1px solid rgba(214, 183, 121, 0.3)',
-                        color: '#F7F5F0',
-                        borderRadius: '999px',
-                        padding: '6px 12px',
-                        fontSize: '12px',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {q}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : isBusiness && activeTool === 'roleplay' ? (
+          <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', padding: '20px 24px' }}>
+            {/* BUSINESS TOOL 4: SCENARIO SIMULATOR (ROLEPLAY) */}
+            {isBusiness && activeTool === 'roleplay' ? (
               <div style={{ maxWidth: '680px', width: '100%', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
                   <div>
@@ -1908,6 +1431,7 @@ export default function App() {
                 )}
               </div>
             ) : isBusiness && activeTool === 'calculator' ? (
+              /* BUSINESS TOOL 5: BREAK-EVEN & PROFIT MARGIN CALCULATOR */
               <div style={{ maxWidth: '640px', width: '100%', margin: 'auto', display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div>
@@ -1993,6 +1517,7 @@ export default function App() {
                 </button>
               </div>
             ) : isStudent && activeTool === 'study-planner' ? (
+              /* STUDENT TOOL 1: EXAM & POMODORO STUDY PLANNER */
               <div style={{ maxWidth: '640px', width: '100%', margin: 'auto', display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div style={{ background: '#174A48', color: '#FFFFFF', borderRadius: '18px', padding: '20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
                   <div>
@@ -2048,6 +1573,7 @@ export default function App() {
                 </div>
               </div>
             ) : isStudent && activeTool === 'career-gap' ? (
+              /* STUDENT TOOL 2: CAREER & SKILL-GAP ANALYZER */
               <div style={{ maxWidth: '580px', width: '100%', margin: 'auto', background: '#FAF8F3', borderRadius: '20px', padding: '24px', border: '1px solid rgba(23, 74, 72, 0.14)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                   <h2 style={{ fontFamily: 'Georgia, serif', fontSize: '22px', color: '#174A48', margin: 0 }}>Career & Skill-Gap Analyzer</h2>
@@ -2075,6 +1601,7 @@ export default function App() {
                 </form>
               </div>
             ) : isGrowth && activeTool === 'habits' ? (
+              /* PERSONAL TOOL 1: 21-DAY HABIT & STREAK TRACKER */
               <div style={{ maxWidth: '680px', width: '100%', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div>
@@ -2135,6 +1662,7 @@ export default function App() {
                 )}
               </div>
             ) : isGrowth && activeTool === 'reframe' ? (
+              /* PERSONAL TOOL 2: COGNITIVE REFRAMING (THOUGHT CHALLENGER) */
               <div style={{ maxWidth: '580px', width: '100%', margin: 'auto', background: '#FAF8F3', borderRadius: '20px', padding: '24px', border: '1px solid rgba(23, 74, 72, 0.14)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                   <h2 style={{ fontFamily: 'Georgia, serif', fontSize: '22px', color: '#174A48', margin: 0 }}>Thought Challenger (Reframing)</h2>
@@ -2158,6 +1686,7 @@ export default function App() {
                 </form>
               </div>
             ) : isBusiness && activeTool === 'stock' ? (
+              /* BUSINESS TOOL 3: STOCK & INVENTORY MANAGER */
               <div style={{ maxWidth: '920px', width: '100%', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '18px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
                   <div>
@@ -2296,6 +1825,7 @@ export default function App() {
                 </div>
               </div>
             ) : isBusiness && activeTool === 'strategy' ? (
+              /* BUSINESS TOOL 1: STRATEGY BUILDER */
               <div style={{ maxWidth: '580px', width: '100%', margin: 'auto', background: '#FAF8F3', borderRadius: '20px', padding: '24px', border: '1px solid rgba(23, 74, 72, 0.14)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                   <h2 style={{ fontFamily: 'Georgia, serif', fontSize: '22px', color: '#174A48', margin: 0 }}>Business Strategy Builder</h2>
@@ -2320,6 +1850,7 @@ export default function App() {
                 </form>
               </div>
             ) : isBusiness && activeTool === 'analyzer' ? (
+              /* BUSINESS TOOL 2: MARKET & COMPETITOR ANALYZER */
               <div style={{ maxWidth: '580px', width: '100%', margin: 'auto', background: '#FAF8F3', borderRadius: '20px', padding: '24px', border: '1px solid rgba(23, 74, 72, 0.14)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                   <h2 style={{ fontFamily: 'Georgia, serif', fontSize: '22px', color: '#174A48', margin: 0 }}>Market & Competitor Analyzer</h2>
@@ -2344,6 +1875,7 @@ export default function App() {
                 Loading conversation...
               </div>
             ) : messages.length === 0 ? (
+              /* GUIDED INTAKE & MOOD CHECK-IN + CROSS-SESSION MEMORY CARD */
               <div style={{ margin: 'auto', maxWidth: '610px', width: '100%', padding: '10px' }}>
                 {memoryBanner?.has_memory && (
                   <div style={{ background: '#E8F4F2', border: '1px solid rgba(23, 74, 72, 0.25)', borderRadius: '14px', padding: '12px 16px', marginBottom: '16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
@@ -2443,59 +1975,31 @@ export default function App() {
           </div>
 
           {!hideBottomChatBar && (
-            <div style={{ padding: '10px 18px 18px' }}>
-              {attachedFile && (
-                <div style={{ maxWidth: '680px', margin: '0 auto 8px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#E8F4F2', border: '1px solid rgba(23,74,72,0.25)', borderRadius: '10px', padding: '6px 12px', fontSize: '12px', color: '#174A48' }}>
-                  <span>📎 {attachedFile.name}</span>
-                  <button type="button" onClick={() => setAttachedFile(null)} style={{ background: 'none', border: 'none', color: '#922B21', fontWeight: 700, cursor: 'pointer', fontSize: '14px' }}>×</button>
-                </div>
-              )}
-
+            <div style={{ padding: '12px 24px 20px' }}>
               <form
                 onSubmit={handleSendChat}
-                style={{ maxWidth: '680px', margin: '0 auto', display: 'flex', alignItems: 'center', gap: '8px', background: '#FAF8F3', border: '1px solid rgba(30, 36, 34, 0.14)', borderRadius: '16px', padding: '8px 10px 8px 12px', boxShadow: '0 4px 16px rgba(0, 0, 0, 0.04)' }}
+                style={{ maxWidth: '680px', margin: '0 auto', display: 'flex', alignItems: 'center', gap: '8px', background: '#FAF8F3', border: '1px solid rgba(30, 36, 34, 0.14)', borderRadius: '16px', padding: '8px 10px 8px 16px', boxShadow: '0 4px 16px rgba(0, 0, 0, 0.04)' }}
               >
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".pdf,.txt,.md,.csv,.json,.doc,.docx,image/*"
-                  onChange={handleFileAttach}
-                  style={{ display: 'none' }}
-                />
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  title="Upload notes, PDF, or image"
-                  style={{ width: '36px', height: '36px', borderRadius: '10px', border: '1px solid rgba(23, 74, 72, 0.2)', background: '#FFFFFF', color: '#174A48', fontSize: '16px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
-                >
-                  📎
-                </button>
                 <input
                   type="text"
                   value={chatInput}
                   onChange={(e) => setChatInput(e.target.value)}
-                  placeholder={
-                    isListening
-                      ? 'Listening... speak now'
-                      : counsellingMode === 'avatar'
-                      ? `Ask ${mentorDisplayName} or tap mic to speak...`
-                      : 'Share your thought or answer the follow-up...'
-                  }
-                  style={{ flex: 1, border: 'none', background: 'transparent', fontSize: '15px', color: '#1E2422', outline: 'none', minWidth: 0 }}
+                  placeholder={isListening ? 'Listening... speak now' : 'Share your thought or answer the follow-up...'}
+                  style={{ flex: 1, border: 'none', background: 'transparent', fontSize: '15px', color: '#1E2422', outline: 'none' }}
                 />
                 <button
                   type="button"
                   onClick={handleVoiceInput}
                   title="Speak your message"
-                  style={{ width: '36px', height: '36px', borderRadius: '10px', border: '1px solid rgba(23, 74, 72, 0.2)', background: isListening ? '#FADBD8' : '#FFFFFF', color: isListening ? '#922B21' : '#174A48', fontSize: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
+                  style={{ width: '36px', height: '36px', borderRadius: '10px', border: '1px solid rgba(23, 74, 72, 0.2)', background: isListening ? '#FADBD8' : '#FFFFFF', color: isListening ? '#922B21' : '#174A48', fontSize: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                 >
                   {isListening ? '●' : '🎤'}
                 </button>
                 <button
                   type="submit"
-                  disabled={chatLoading || (!chatInput.trim() && !attachedFile)}
+                  disabled={chatLoading || !chatInput.trim()}
                   aria-label="Send message"
-                  style={{ width: '36px', height: '36px', borderRadius: '10px', border: 'none', background: (chatInput.trim() || attachedFile) ? '#174A48' : '#B7C2BF', color: '#FFFFFF', fontSize: '16px', fontWeight: 700, cursor: (chatInput.trim() || attachedFile) ? 'pointer' : 'default', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
+                  style={{ width: '36px', height: '36px', borderRadius: '10px', border: 'none', background: chatInput.trim() ? '#174A48' : '#B7C2BF', color: '#FFFFFF', fontSize: '16px', fontWeight: 700, cursor: chatInput.trim() ? 'pointer' : 'default', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                 >
                   ↑
                 </button>
@@ -2505,8 +2009,8 @@ export default function App() {
         </div>
 
         {/* 3. RIGHT LIVE STEP-BY-STEP ROADMAP PANEL */}
-        {activeTool === 'chat' && (typeof window === 'undefined' || window.innerWidth > 960) && (
-          <aside style={{ width: '310px', minWidth: '280px', background: '#FAF8F3', borderLeft: '1px solid rgba(30, 36, 34, 0.1)', display: 'flex', flexDirection: 'column', padding: '20px 18px', overflowY: 'auto' }}>
+        {activeTool === 'chat' && (
+          <aside style={{ width: '330px', minWidth: '290px', background: '#FAF8F3', borderLeft: '1px solid rgba(30, 36, 34, 0.1)', display: 'flex', flexDirection: 'column', padding: '20px 18px', overflowY: 'auto' }}>
             <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#174A48', marginBottom: '4px' }}>
               LIVE SESSION NOTES & ROADMAP
             </div>
@@ -2590,7 +2094,7 @@ export default function App() {
           <button onClick={() => openCounsellingPage(savedPathId)}>AI Guide</button>
           {user ? (
             <>
-              <button onClick={openProfileDashboard} style={{ color: '#D6B779', fontSize: '14px', fontWeight: 600 }}>{displayUserName}</button>
+              <span style={{ color: '#D6B779', fontSize: '14px', fontWeight: 500, padding: '8px 12px', display: 'inline-block' }}>{user.email}</span>
               <button className="btn gold sm" onClick={handleLogout}>Logout</button>
             </>
           ) : (
@@ -2696,7 +2200,7 @@ export default function App() {
                 </button>
               </div>
               <div className="mock">
-                <small>Weekly plan preview</small>
+                <small>Sample week · preview</small>
                 {P.week.map((w) => <div className="task" key={w}>{w}</div>)}
               </div>
             </div>
@@ -2729,6 +2233,7 @@ export default function App() {
         <section className="sec soft" id="progress">
           <div className="wrap">
             <h2 className="rv">A peek at your progress</h2>
+            <p className="note rv">Sample data for demonstration only. Nothing here is real or saved.</p>
             <div className="prog">
               <div className="rings">{RINGS.map(([v, l, c]) => <Ring key={l} v={v} label={l} color={c} />)}</div>
               <div className="goals rv">
@@ -2740,7 +2245,7 @@ export default function App() {
                   </button>
                 ))}
                 <div className="badges">
-                  {BADGES.map(([b, on]) => <button key={b} className={on ? 'on' : ''} onClick={() => say(on ? 'Badge earned: ' + b : 'Badge not earned yet')}>{on ? '★' : '☆'} {b}</button>)}
+                  {BADGES.map(([b, on]) => <button key={b} className={on ? 'on' : ''} onClick={() => say(on ? 'Sample badge: ' + b : 'Sample badge, not earned yet')}>{on ? '★' : '☆'} {b}</button>)}
                 </div>
               </div>
             </div>
@@ -2782,11 +2287,12 @@ export default function App() {
         <section className="sec lav" id="stories">
           <div className="wrap">
             <h2 className="rv">Stories from our community</h2>
+            <p className="note rv">Demo content: sample testimonials written for this prototype, not real users.</p>
             <div className="quotes">
               {QUOTES.map(([n, r, q], i) => (
                 <figure className="quote rv" style={{ '--d': i * 0.12 + 's' }} key={n}>
                   <blockquote>{q}</blockquote>
-                  <figcaption><b>{n}</b><span>{r}</span></figcaption>
+                  <figcaption><b>{n}</b><span>{r} · sample</span></figcaption>
                 </figure>
               ))}
             </div>
@@ -2800,7 +2306,7 @@ export default function App() {
             <div className="logo static">Pathway</div>
             <p>Counselling, guidance and personal growth in one place.</p>
             <div className="social">
-              {SOCIAL.map(([s, n]) => <button key={s} aria-label={n} onClick={() => say(n + ' link coming soon')}>{s}</button>)}
+              {SOCIAL.map(([s, n]) => <button key={s} aria-label={n} onClick={() => say('Demo only: ' + n + ' page is not connected')}>{s}</button>)}
             </div>
           </div>
           <div>
@@ -2818,7 +2324,7 @@ export default function App() {
           </div>
           <div>
             <h4>Get gentle tips</h4>
-            {subbed ? <p className="ok">Thank you for subscribing!</p> : (
+            {subbed ? <p className="ok">Thank you! This is a demo, so nothing was saved.</p> : (
               <form className="news" onSubmit={(e) => { e.preventDefault(); setSubbed(true) }}>
                 <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Your email" aria-label="Email address" />
                 <button className="btn gold sm" type="submit">Join</button>
@@ -2842,5 +2348,4 @@ export default function App() {
       )}
     </div>
   )
-}
 }
