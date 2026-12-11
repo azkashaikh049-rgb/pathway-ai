@@ -375,8 +375,8 @@ export default function App() {
   const [careerInterests, setCareerInterests] = useState('')
   const [careerTarget, setCareerTarget] = useState('')
   const [aptitudeAnswers, setAptitudeAnswers] = useState({})
-  const [aptitudeSubmitted, setAptitudeSubmitted] = useState(false)
-
+  const [aptitudeStep, setAptitudeStep] = useState(0)
+  const [aptitudeResult, setAptitudeResult] = useState(null)
   // Self-Development Tools States
   const [habits, setHabits] = useState([])
   const [habitsLoading, setHabitsLoading] = useState(false)
@@ -1044,72 +1044,131 @@ export default function App() {
     )
     setReframeThought(''); setReframeSituation('')
   }
-  const APTITUDE_QUESTIONS = [
+const APTITUDE_QUESTIONS = [
     {
       id: 'q1',
-      category: 'Logical Reasoning',
-      question: 'If all Data Analysts know SQL, and some SQL developers work remotely, which statement is definitely true?',
+      domain: 'Logical Reasoning',
+      question: 'If all Software Engineers solve problems, and some problem-solvers build startups, which statement is definitely true?',
       options: [
-        'All Data Analysts work remotely',
-        'Some people who know SQL are Data Analysts',
-        'No Data Analyst works remotely',
-        'All remote workers are Data Analysts'
+        'All Software Engineers build startups',
+        'Some problem-solvers are Software Engineers',
+        'No Software Engineer builds startups',
+        'All startup founders are Software Engineers'
       ],
       correctIndex: 1
     },
     {
       id: 'q2',
-      category: 'Quantitative Aptitude',
-      question: 'A project budget increases by 20% in Q1 and then decreases by 10% in Q2. What is the net percentage change?',
-      options: ['+10%', '+8%', '+12%', '+6%'],
+      domain: 'Numerical Aptitude',
+      question: 'A study plan increases your weekly output by 25%, and next month you optimize it by another 20%. What is the total percentage increase?',
+      options: ['45%', '50%', '40%', '55%'],
       correctIndex: 1
     },
     {
       id: 'q3',
-      category: 'Pattern & Data Analysis',
-      question: 'Find the next number in the sequence: 3, 8, 18, 38, ?',
-      options: ['58', '68', '78', '88'],
+      domain: 'Pattern Recognition',
+      question: 'Find the next number in the sequence: 2, 6, 14, 30, 62, ?',
+      options: ['94', '124', '126', '128'],
       correctIndex: 2
     },
     {
       id: 'q4',
-      category: 'Work-Style & Problem Solving',
-      question: 'When starting a complex college or career project, what excites you most?',
-      options: [
-        'Breaking down data, patterns, and logical systems',
-        'Designing user interfaces, visuals, or creative concepts',
-        'Leading a team, pitching ideas, and planning strategy',
-        'Researching human behavior, teaching, or mentoring others'
-      ],
-      correctIndex: -1
+      domain: 'Logical Reasoning',
+      question: 'A is taller than B. C is shorter than A. D is taller than C but shorter than B. Who is the second tallest?',
+      options: ['A', 'B', 'C', 'D'],
+      correctIndex: 1
     },
     {
       id: 'q5',
-      category: 'Decision Making',
-      question: 'You have 2 deadlines tomorrow and an unexpected technical bug appears. What do you do first?',
-      options: [
-        'Isolate the root cause systematically before touching other parts',
-        'Ask a teammate or mentor for a quick second opinion while testing',
-        'Prioritize the higher-impact deliverable and time-block both tasks',
-        'Step back for 5 minutes to calm down and list step-by-step fixes'
-      ],
-      correctIndex: -1
+      domain: 'Numerical Aptitude',
+      question: 'If 5 team members take 12 days to finish a prototype, how many days will 6 team members take at the same pace?',
+      options: ['8 days', '9 days', '10 days', '11 days'],
+      correctIndex: 2
+    },
+    {
+      id: 'q6',
+      domain: 'Pattern Recognition',
+      question: 'Which letter-number pair completes the series: B2, E5, H8, K11, ?',
+      options: ['M13', 'N14', 'O15', 'N13'],
+      correctIndex: 1
+    },
+    {
+      id: 'q7',
+      domain: 'Verbal & Abstract',
+      question: 'ALGORITHM is to CODE as BLUEPRINT is to ______.',
+      options: ['Paint', 'Architecture', 'Hammer', 'Brick'],
+      correctIndex: 1
+    },
+    {
+      id: 'q8',
+      domain: 'Verbal & Abstract',
+      question: 'Spot the odd one out based on core analytical structure:',
+      options: ['Hypothesis', 'Correlation', 'Deduction', 'Guesswork'],
+      correctIndex: 3
     }
   ]
 
-  const handleSubmitAptitudeTest = async (e) => {
-    e.preventDefault()
-    if (chatLoading) return
-    let score = 0
-    APTITUDE_QUESTIONS.slice(0, 3).forEach((q) => {
-      if (aptitudeAnswers[q.id] === q.correctIndex) score += 1
+  const calculateAptitudeReport = () => {
+    const domains = {
+      'Logical Reasoning': { correct: 0, total: 0 },
+      'Numerical Aptitude': { correct: 0, total: 0 },
+      'Pattern Recognition': { correct: 0, total: 0 },
+      'Verbal & Abstract': { correct: 0, total: 0 }
+    }
+    let totalCorrect = 0
+    APTITUDE_QUESTIONS.forEach((q) => {
+      domains[q.domain].total += 1
+      if (aptitudeAnswers[q.id] === q.correctIndex) {
+        domains[q.domain].correct += 1
+        totalCorrect += 1
+      }
     })
-    setAptitudeSubmitted(true)
-    const workStyle = APTITUDE_QUESTIONS[3].options[aptitudeAnswers['q4']] || 'Not selected'
-    const decisionStyle = APTITUDE_QUESTIONS[4].options[aptitudeAnswers['q5']] || 'Not selected'
-    const prompt = `Student Aptitude & Career Fit Test Results:\n• Analytical & Logical Score: ${score}/3 (${Math.round((score / 3) * 100)}%)\n• Preferred Problem-Solving Style: ${workStyle}\n• Under-Pressure Decision Style: ${decisionStyle}\nBased on these aptitude results, suggest my top 3 career paths/domains, explain why they fit my thinking style, and create a step-by-step learning & skill roadmap.`
+
+    const estimatedIQ = Math.round(92 + (totalCorrect / APTITUDE_QUESTIONS.length) * 43)
+    const iqBand =
+      estimatedIQ >= 125
+        ? 'High Analytical & Strategic Aptitude'
+        : estimatedIQ >= 112
+        ? 'Above-Average Logical & Problem-Solving Aptitude'
+        : estimatedIQ >= 100
+        ? 'Balanced Practical & Applied Aptitude'
+        : 'Developing Foundational Aptitude'
+
+    const getRating = (correct, total) => {
+      const pct = (correct / total) * 100
+      if (pct === 100) return 'Strong (100%)'
+      if (pct >= 50) return 'Good (50%)'
+      return 'Needs Practice (0%)'
+    }
+
+    const domainBreakdown = Object.entries(domains).map(([name, stats]) => ({
+      name,
+      score: `${stats.correct}/${stats.total}`,
+      pct: Math.round((stats.correct / stats.total) * 100),
+      rating: getRating(stats.correct, stats.total)
+    }))
+
+    const topSkill = [...domainBreakdown].sort((a, b) => b.pct - a.pct)[0]?.name || 'Logical Reasoning'
+
+    setAptitudeResult({
+      estimatedIQ,
+      iqBand,
+      totalCorrect,
+      totalQuestions: APTITUDE_QUESTIONS.length,
+      topSkill,
+      domainBreakdown
+    })
+  }
+
+  const handleSendAptitudeToCounsellor = async () => {
+    if (!aptitudeResult || chatLoading) return
+    const breakdownText = aptitudeResult.domainBreakdown
+      .map((d) => `• ${d.name}: ${d.score} — ${d.rating}`)
+      .join('\n')
+    const prompt = `My Aptitude & IQ Assessment Report:\n• Estimated IQ Level: ${aptitudeResult.estimatedIQ} (${aptitudeResult.iqBand})\n• Overall Score: ${aptitudeResult.totalCorrect}/${aptitudeResult.totalQuestions}\n• Strongest Cognitive Area: ${aptitudeResult.topSkill}\n${breakdownText}\n\nBased on my IQ level and cognitive strengths, recommend the top 3 career paths/majors for me, explain why each suits my thinking profile, and build a step-by-step action roadmap.`
     await submitMessageToCounsellor(prompt)
   }
+
   const toggleFocusHabit = (item) => {
     setSelectedHabits((prev) => prev.includes(item) ? prev.filter((h) => h !== item) : [...prev, item])
   }
@@ -1447,9 +1506,9 @@ export default function App() {
               <button type="button" onClick={() => setActiveTool('career-gap')} style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: 'none', background: activeTool === 'career-gap' ? 'rgba(214, 183, 121, 0.18)' : 'transparent', color: activeTool === 'career-gap' ? '#D6B779' : '#EAE6DD', fontSize: '12px', fontWeight: 600, textAlign: 'left', cursor: 'pointer' }}>
                 2. Career & Skill-Gap Analyzer
               </button>
-              <button type="button" onClick={() => { setAptitudeSubmitted(false); setActiveTool('aptitude') }} style={{ width: '100%', textAlign: 'left', padding: '9px 10px', borderRadius: '8px', border: activeTool === 'aptitude' ? '1px solid rgba(214, 183, 121, 0.45)' : 'none', background: activeTool === 'aptitude' ? 'rgba(214, 183, 121, 0.14)' : 'transparent', color: activeTool === 'aptitude' ? '#D6B779' : '#D5D0C5', fontSize: '12px', fontWeight: activeTool === 'aptitude' ? 600 : 400, cursor: 'pointer', marginTop: '4px' }}>
-              3. Aptitude & Career Fit Test
-             </button>
+             <button type="button" onClick={() => { setAptitudeAnswers({}); setAptitudeStep(0); setAptitudeResult(null); setActiveTool('aptitude') }} style={{ width: '100%', textAlign: 'left', padding: '9px 10px', borderRadius: '8px', border: activeTool === 'aptitude' ? '1px solid rgba(214, 183, 121, 0.45)' : 'none', background: activeTool === 'aptitude' ? 'rgba(214, 183, 121, 0.14)' : 'transparent', color: activeTool === 'aptitude' ? '#D6B779' : '#D5D0C5', fontSize: '12px', fontWeight: activeTool === 'aptitude' ? 600 : 400, cursor: 'pointer', marginTop: '4px' }}>
+    3. Aptitude & IQ Test
+  </button>
             </div>
           )}
 
@@ -1952,68 +2011,181 @@ export default function App() {
                 </form>
               </div>
              ) : isStudent && activeTool === 'aptitude' ? (
-    <form onSubmit={handleSubmitAptitudeTest} style={{ maxWidth: '660px', width: '100%', margin: '8px auto', background: '#FFFFFF', borderRadius: '22px', padding: '24px', border: '1px solid rgba(23, 74, 72, 0.14)', boxShadow: '0 10px 30px rgba(17, 45, 43, 0.07)', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+    <div style={{ maxWidth: '640px', width: '100%', margin: '8px auto', background: '#FFFFFF', borderRadius: '22px', padding: '24px', border: '1px solid rgba(23, 74, 72, 0.14)', boxShadow: '0 10px 30px rgba(17, 45, 43, 0.07)', display: 'flex', flexDirection: 'column', gap: '18px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span style={{ background: '#E8F4F2', color: '#174A48', fontSize: '11px', fontWeight: 700, padding: '4px 10px', borderRadius: '999px' }}>INTERACTIVE STUDENT ASSESSMENT</span>
-        <button type="button" onClick={() => setActiveTool('chat')} style={{ background: '#FAF8F3', border: '1px solid rgba(23,74,72,0.2)', borderRadius: '999px', padding: '5px 12px', fontSize: '12px', color: '#174A48', fontWeight: 600, cursor: 'pointer' }}>Back to Chat</button>
+        <span style={{ background: '#E8F4F2', color: '#174A48', fontSize: '11px', fontWeight: 700, padding: '4px 10px', borderRadius: '999px' }}>
+          {aptitudeResult ? 'APTITUDE & IQ REPORT' : `QUESTION ${aptitudeStep + 1} OF ${APTITUDE_QUESTIONS.length}`}
+        </span>
+        <button type="button" onClick={() => setActiveTool('chat')} style={{ background: '#FAF8F3', border: '1px solid rgba(23,74,72,0.2)', borderRadius: '999px', padding: '5px 12px', fontSize: '12px', color: '#174A48', fontWeight: 600, cursor: 'pointer' }}>
+          Back to Chat
+        </button>
       </div>
-      <div>
-        <h3 style={{ fontFamily: 'Georgia, serif', fontSize: '21px', margin: 0, color: '#142624' }}>Aptitude & Career Fit Test</h3>
-        <p style={{ fontSize: '13px', color: '#5F6966', margin: '4px 0 0' }}>5-Question Logical, Quantitative & Work-Style Assessment</p>
-      </div>
-      {APTITUDE_QUESTIONS.map((item, idx) => (
-        <div key={item.id} style={{ background: '#FAF8F3', borderRadius: '14px', padding: '14px 16px', border: '1px solid rgba(23, 74, 72, 0.1)' }}>
-          <div style={{ fontSize: '11px', fontWeight: 700, color: '#174A48', textTransform: 'uppercase', marginBottom: '4px' }}>
-            Q{idx + 1} · {item.category}
-          </div>
-          <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#142624', marginBottom: '10px', lineHeight: 1.45 }}>
-            {item.question}
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
-            {item.options.map((opt, optIdx) => {
-              const selected = aptitudeAnswers[item.id] === optIdx
-              return (
+
+      {!aptitudeResult ? (
+        (() => {
+          const currentQ = APTITUDE_QUESTIONS[aptitudeStep]
+          const selectedOpt = aptitudeAnswers[currentQ.id]
+          const isLast = aptitudeStep === APTITUDE_QUESTIONS.length - 1
+          const progressPct = Math.round(((aptitudeStep + 1) / APTITUDE_QUESTIONS.length) * 100)
+
+          return (
+            <>
+              <div>
+                <h3 style={{ fontFamily: 'Georgia, serif', fontSize: '21px', margin: 0, color: '#142624' }}>Aptitude & Cognitive IQ Test</h3>
+                <p style={{ fontSize: '12.5px', color: '#5F6966', margin: '4px 0 10px' }}>Domain: <strong>{currentQ.domain}</strong></p>
+                <div style={{ height: '6px', background: '#E8EFEA', borderRadius: '999px', overflow: 'hidden' }}>
+                  <div style={{ width: `${progressPct}%`, height: '100%', background: '#174A48', transition: 'width 0.25s ease' }} />
+                </div>
+              </div>
+
+              <div style={{ background: '#FAF8F3', borderRadius: '16px', padding: '18px', border: '1px solid rgba(23, 74, 72, 0.1)' }}>
+                <div style={{ fontSize: '15px', fontWeight: 600, color: '#142624', marginBottom: '14px', lineHeight: 1.5 }}>
+                  {aptitudeStep + 1}. {currentQ.question}
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '9px' }}>
+                  {currentQ.options.map((opt, optIdx) => {
+                    const isSelected = selectedOpt === optIdx
+                    return (
+                      <button
+                        key={optIdx}
+                        type="button"
+                        onClick={() => setAptitudeAnswers((prev) => ({ ...prev, [currentQ.id]: optIdx }))}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '10px',
+                          textAlign: 'left',
+                          padding: '11px 14px',
+                          borderRadius: '12px',
+                          border: isSelected ? '1.5px solid #174A48' : '1px solid rgba(23, 74, 72, 0.16)',
+                          background: isSelected ? '#174A48' : '#FFFFFF',
+                          color: isSelected ? '#FFFFFF' : '#1E2422',
+                          fontSize: '13.5px',
+                          fontWeight: isSelected ? 600 : 400,
+                          cursor: 'pointer'
+                        }}
+                      >
+                        <span style={{
+                          width: '22px',
+                          height: '22px',
+                          borderRadius: '50%',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          background: isSelected ? '#D6B779' : '#FAF8F3',
+                          color: '#142624',
+                          flexShrink: 0
+                        }}>
+                          {isSelected ? '✓' : String.fromCharCode(65 + optIdx)}
+                        </span>
+                        <span>{opt}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px' }}>
                 <button
-                  key={optIdx}
                   type="button"
-                  onClick={() => setAptitudeAnswers((prev) => ({ ...prev, [item.id]: optIdx }))}
+                  disabled={aptitudeStep === 0}
+                  onClick={() => setAptitudeStep((s) => Math.max(0, s - 1))}
                   style={{
-                    textAlign: 'left',
-                    padding: '9px 12px',
-                    borderRadius: '10px',
-                    border: selected ? '1.5px solid #174A48' : '1px solid rgba(23, 74, 72, 0.16)',
-                    background: selected ? '#174A48' : '#FFFFFF',
-                    color: selected ? '#FFFFFF' : '#1E2422',
-                    fontSize: '12.5px',
-                    fontWeight: selected ? 600 : 400,
-                    cursor: 'pointer'
+                    padding: '12px 18px',
+                    borderRadius: '12px',
+                    border: '1px solid rgba(23,74,72,0.25)',
+                    background: '#FAF8F3',
+                    color: aptitudeStep === 0 ? '#9DB3B1' : '#174A48',
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    cursor: aptitudeStep === 0 ? 'not-allowed' : 'pointer'
                   }}
                 >
-                  {String.fromCharCode(65 + optIdx)}. {opt}
+                  ← Previous
                 </button>
-              )
-            })}
+
+                <button
+                  type="button"
+                  disabled={selectedOpt === undefined}
+                  onClick={() => {
+                    if (isLast) {
+                      calculateAptitudeReport()
+                    } else {
+                      setAptitudeStep((s) => s + 1)
+                    }
+                  }}
+                  style={{
+                    flex: 1,
+                    padding: '13px',
+                    borderRadius: '12px',
+                    border: 'none',
+                    background: selectedOpt === undefined ? '#9DB3B1' : '#174A48',
+                    color: '#FFFFFF',
+                    fontSize: '14px',
+                    fontWeight: 700,
+                    cursor: selectedOpt === undefined ? 'not-allowed' : 'pointer'
+                  }}
+                >
+                  {isLast ? 'Finish & View My IQ Result →' : 'Next Question →'}
+                </button>
+              </div>
+            </>
+          )
+        })()
+      ) : (
+        <>
+          <div style={{ background: 'linear-gradient(135deg, #112D2B 0%, #174A48 100%)', borderRadius: '18px', padding: '22px', color: '#FAF8F3' }}>
+            <div style={{ fontSize: '11px', letterSpacing: '0.08em', textTransform: 'uppercase', color: '#D6B779', fontWeight: 700 }}>
+              Your Estimated IQ Level
+            </div>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: '12px', margin: '6px 0' }}>
+              <span style={{ fontFamily: 'Georgia, serif', fontSize: '40px', fontWeight: 700, color: '#FFFFFF' }}>
+                {aptitudeResult.estimatedIQ}
+              </span>
+              <span style={{ fontSize: '13px', color: '#D6B779', fontWeight: 600 }}>
+                ({aptitudeResult.totalCorrect}/{aptitudeResult.totalQuestions} Correct)
+              </span>
+            </div>
+            <div style={{ fontSize: '13.5px', color: '#E8EFEA' }}>{aptitudeResult.iqBand}</div>
           </div>
-        </div>
-      ))}
-      <div style={{ display: 'flex', gap: '10px' }}>
-        <button
-          type="button"
-          onClick={() => { setAptitudeAnswers({}); setAptitudeSubmitted(false) }}
-          style={{ padding: '12px 16px', borderRadius: '12px', border: '1px solid rgba(23,74,72,0.25)', background: '#FAF8F3', color: '#174A48', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
-        >
-          Reset
-        </button>
-        <button
-          type="submit"
-          disabled={chatLoading || Object.keys(aptitudeAnswers).length < APTITUDE_QUESTIONS.length}
-          style={{ flex: 1, padding: '13px', borderRadius: '12px', border: 'none', background: Object.keys(aptitudeAnswers).length < APTITUDE_QUESTIONS.length ? '#9DB3B1' : '#174A48', color: '#FFFFFF', fontSize: '14px', fontWeight: 700, cursor: Object.keys(aptitudeAnswers).length < APTITUDE_QUESTIONS.length ? 'not-allowed' : 'pointer' }}
-        >
-          {chatLoading ? 'Analyzing Aptitude...' : `Submit Aptitude Test (${Object.keys(aptitudeAnswers).length}/5 Answered) →`}
-        </button>
-      </div>
-    </form> 
-    ) : isGrowth && activeTool === 'habits' ? (
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+            {aptitudeResult.domainBreakdown.map((item) => (
+              <div key={item.name} style={{ background: '#FAF8F3', borderRadius: '14px', padding: '14px', border: '1px solid rgba(23, 74, 72, 0.12)' }}>
+                <div style={{ fontSize: '12px', fontWeight: 700, color: '#142624' }}>{item.name}</div>
+                <div style={{ fontSize: '18px', fontWeight: 700, color: '#174A48', margin: '4px 0' }}>{item.score}</div>
+                <div style={{ fontSize: '11.5px', color: '#5F6966', fontWeight: 600 }}>{item.rating}</div>
+              </div>
+            ))}
+          </div>
+
+          <div style={{ background: '#F3EFE6', borderRadius: '12px', padding: '12px 14px', fontSize: '13px', color: '#142624' }}>
+            <strong>Top Cognitive Strength:</strong> {aptitudeResult.topSkill}
+          </div>
+
+          <div style={{ display: 'flex', gap: '10px' }}>
+            <button
+              type="button"
+              onClick={() => { setAptitudeAnswers({}); setAptitudeStep(0); setAptitudeResult(null) }}
+              style={{ padding: '12px 16px', borderRadius: '12px', border: '1px solid rgba(23,74,72,0.25)', background: '#FAF8F3', color: '#174A48', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
+            >
+              Retake Test
+            </button>
+            <button
+              type="button"
+              disabled={chatLoading}
+              onClick={handleSendAptitudeToCounsellor}
+              style={{ flex: 1, padding: '13px', borderRadius: '12px', border: 'none', background: '#174A48', color: '#FFFFFF', fontSize: '13.5px', fontWeight: 700, cursor: 'pointer' }}
+            >
+              {chatLoading ? 'Generating Career Plan...' : 'Get Personalized Career Counselling →'}
+            </button>
+          </div>
+       </>
+      )}
+    </div>
+  ) : isGrowth && activeTool === 'habits' ? (
     <form onSubmit={handleGenerateRoutine} style={{ maxWidth: '640px', width: '100%', margin: '8px auto', background: '#FFFFFF', borderRadius: '22px', padding: '24px', border: '1px solid rgba(23, 74, 72, 0.14)', boxShadow: '0 10px 30px rgba(17, 45, 43, 0.07)', display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span style={{ background: '#E8F4F2', color: '#174A48', fontSize: '11px', fontWeight: 700, padding: '4px 10px', borderRadius: '999px' }}>INTERACTIVE SELF-DEVELOPMENT TOOL</span>
