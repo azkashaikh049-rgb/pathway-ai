@@ -381,6 +381,16 @@ export default function App() {
   const [newHabitName, setNewHabitName] = useState('')
   const [reframeThought, setReframeThought] = useState('')
   const [reframeSituation, setReframeSituation] = useState('')
+  const [habitWakeTime, setHabitWakeTime] = useState('07:00 AM')
+  const [habitSleepTime, setHabitSleepTime] = useState('11:00 PM')
+  const [selectedHabits, setSelectedHabits] = useState(['Study Consistency', 'Mindful Breaks'])
+  const [focusHours, setFocusHours] = useState(3)
+  const [habitChallenge, setHabitChallenge] = useState('')
+  const [stressLevel, setStressLevel] = useState(7)
+  const [thoughtType, setThoughtType] = useState('Assumption / What-if worry')
+  const [confidenceGoal, setConfidenceGoal] = useState('')
+  const [confidenceTimeline, setConfidenceTimeline] = useState('14 Days')
+  const [confidenceRating, setConfidenceRating] = useState(2)
 
   const speakAvatarText = (text) => {
     if (!avatarVoiceOn || typeof window === 'undefined' || !('speechSynthesis' in window)) return
@@ -1032,6 +1042,32 @@ export default function App() {
     )
     setReframeThought(''); setReframeSituation('')
   }
+  const toggleFocusHabit = (item) => {
+    setSelectedHabits((prev) => prev.includes(item) ? prev.filter((h) => h !== item) : [...prev, item])
+  }
+
+  const handleGenerateRoutine = async (e) => {
+    e.preventDefault()
+    if (chatLoading) return
+    const prompt = `Create a Time-Blocked Daily Schedule & Consistency Routine for me:\n• Wake-Up Time: ${habitWakeTime}\n• Target Sleep Time: ${habitSleepTime}\n• Focus Habits: ${selectedHabits.join(', ') || 'General Daily Discipline'}\n• Dedicated Focus Hours/Day: ${focusHours} Hours${habitChallenge.trim() ? `\n• Main Obstacle: ${habitChallenge.trim()}` : ''}\nPlease generate a clear time-blocked routine and add actionable steps to my roadmap.`
+    await submitMessageToCounsellor(prompt)
+  }
+
+  const handleMindsetReframeSubmit = async (e) => {
+    e.preventDefault()
+    if (!reframeThought.trim() || chatLoading) return
+    const prompt = `Mindset & Overthinking Reframer (CBT Check):\n• Current Stress / Overthinking Level: ${stressLevel}/10\n• Bothering Thought: "${reframeThought.trim()}"\n• Thought Category: ${thoughtType}\nPlease reframe this thought logically, give me a 3-minute grounding exercise, and add calming action steps to my roadmap.`
+    setReframeThought('')
+    await submitMessageToCounsellor(prompt)
+  }
+
+  const handleBuildConfidencePlan = async (e) => {
+    e.preventDefault()
+    if (!confidenceGoal.trim() || chatLoading) return
+    const prompt = `Confidence & Goal Milestone Planner:\n• Skill / Confidence Goal: ${confidenceGoal.trim()}\n• Target Timeline: ${confidenceTimeline}\n• Current Confidence Level: ${confidenceRating}/5\nBuild a step-by-step confidence challenge & weekly milestone action plan and add it to my roadmap.`
+    setConfidenceGoal('')
+    await submitMessageToCounsellor(prompt)
+  }
 
   const submitMessageToCounsellor = async (textToSend) => {
     const rawText = textToSend.trim()
@@ -1351,12 +1387,15 @@ export default function App() {
               <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.09em', textTransform: 'uppercase', color: '#7E8C89', paddingLeft: '6px', marginBottom: '6px' }}>
                 SELF-DEVELOPMENT TOOLS
               </div>
-              <button type="button" onClick={openHabitsTracker} style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: 'none', background: activeTool === 'habits' ? 'rgba(214, 183, 121, 0.18)' : 'transparent', color: activeTool === 'habits' ? '#D6B779' : '#EAE6DD', fontSize: '12px', fontWeight: 600, textAlign: 'left', cursor: 'pointer', marginBottom: '3px' }}>
-                1. 21-Day Habit Tracker
-              </button>
-              <button type="button" onClick={() => setActiveTool('reframe')} style={{ width: '100%', padding: '8px 10px', borderRadius: '8px', border: 'none', background: activeTool === 'reframe' ? 'rgba(214, 183, 121, 0.18)' : 'transparent', color: activeTool === 'reframe' ? '#D6B779' : '#EAE6DD', fontSize: '12px', fontWeight: 600, textAlign: 'left', cursor: 'pointer' }}>
-                2. Thought Challenger (Reframe)
-              </button>
+             <button type="button" onClick={() => setActiveTool('habits')} style={{ width: '100%', textAlign: 'left', padding: '9px 10px', borderRadius: '8px', border: activeTool === 'habits' ? '1px solid rgba(214, 183, 121, 0.45)' : 'none', background: activeTool === 'habits' ? 'rgba(214, 183, 121, 0.14)' : 'transparent', color: activeTool === 'habits' ? '#D6B779' : '#D5D0C5', fontSize: '12px', fontWeight: activeTool === 'habits' ? 600 : 400, cursor: 'pointer', marginBottom: '4px' }}>
+    1. Daily Habit & Routine Builder
+  </button>
+  <button type="button" onClick={() => setActiveTool('reframe')} style={{ width: '100%', textAlign: 'left', padding: '9px 10px', borderRadius: '8px', border: activeTool === 'reframe' ? '1px solid rgba(214, 183, 121, 0.45)' : 'none', background: activeTool === 'reframe' ? 'rgba(214, 183, 121, 0.14)' : 'transparent', color: activeTool === 'reframe' ? '#D6B779' : '#D5D0C5', fontSize: '12px', fontWeight: activeTool === 'reframe' ? 600 : 400, cursor: 'pointer', marginBottom: '4px' }}>
+    2. Mindset & Overthinking Reframer
+  </button>
+  <button type="button" onClick={() => setActiveTool('confidence')} style={{ width: '100%', textAlign: 'left', padding: '9px 10px', borderRadius: '8px', border: activeTool === 'confidence' ? '1px solid rgba(214, 183, 121, 0.45)' : 'none', background: activeTool === 'confidence' ? 'rgba(214, 183, 121, 0.14)' : 'transparent', color: activeTool === 'confidence' ? '#D6B779' : '#D5D0C5', fontSize: '12px', fontWeight: activeTool === 'confidence' ? 600 : 400, cursor: 'pointer' }}>
+    3. Confidence & Goal Planner
+  </button>
             </div>
           )}
 
@@ -1841,92 +1880,127 @@ export default function App() {
                   </button>
                 </form>
               </div>
-            ) : isGrowth && activeTool === 'habits' ? (
-              /* PERSONAL TOOL 1: 21-DAY HABIT & STREAK TRACKER */
-              <div style={{ maxWidth: '680px', width: '100%', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div>
-                    <h2 style={{ fontFamily: 'Georgia, serif', fontSize: '24px', color: '#174A48', margin: 0 }}>21-Day Habit & Streak Tracker</h2>
-                    <p style={{ fontSize: '13px', color: '#5F6966', margin: '4px 0 0' }}>Build consistency one day at a time. Check in daily to grow your streak.</p>
-                  </div>
-                  <button type="button" onClick={() => setActiveTool('chat')} className="btn teal sm">Back to Chat</button>
-                </div>
-
-                <form onSubmit={handleAddHabit} style={{ display: 'flex', gap: '10px', background: '#FAF8F3', padding: '14px', borderRadius: '14px', border: '1px solid rgba(23,74,72,0.14)' }}>
-                  <input
-                    required
-                    value={newHabitName}
-                    onChange={(e) => setNewHabitName(e.target.value)}
-                    placeholder="e.g., Wake up at 6:30 AM, 15-min morning walk, No phone before bed"
-                    style={{ flex: 1, padding: '10px 14px', borderRadius: '10px', border: '1px solid rgba(30,36,34,0.2)', background: '#FFFFFF', fontSize: '14px' }}
-                  />
-                  <button className="btn teal" type="submit">+ Add 21-Day Habit</button>
-                </form>
-
-                {!user ? (
-                  <p style={{ fontSize: '14px', color: '#5F6966' }}>
-                    Please <button type="button" onClick={() => openAuth('login')} style={{ background: 'none', border: 'none', color: '#174A48', textDecoration: 'underline', cursor: 'pointer', fontWeight: 600 }}>log in</button> to save your 21-day habit streaks.
-                  </p>
-                ) : habitsLoading ? (
-                  <p style={{ fontSize: '14px', color: '#5F6966' }}>Loading habits...</p>
-                ) : habits.length === 0 ? (
-                  <p style={{ fontSize: '14px', color: '#5F6966' }}>No habits yet. Add your first 21-day habit above!</p>
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                    {habits.map((h) => {
-                      const pct = Math.min(100, Math.round((Number(h.streak_days || 0) / Number(h.target_days || 21)) * 100))
-                      return (
-                        <div key={h.id} style={{ background: '#FFFFFF', borderRadius: '16px', padding: '16px 18px', border: '1px solid rgba(23,74,72,0.12)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}>
-                            <div>
-                              <strong style={{ fontSize: '15px', color: '#142624' }}>{h.habit_name}</strong>
-                              <div style={{ fontSize: '12px', color: '#5F6966', marginTop: '2px' }}>
-                                Streak: <strong>{h.streak_days} / {h.target_days} days</strong> ({pct}%)
-                              </div>
-                            </div>
-                            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                              <button type="button" onClick={() => handleCheckinHabit(h.id)} className="btn gold sm">
-                                ✓ Daily Check-in
-                              </button>
-                              <button type="button" onClick={() => handleDeleteHabit(h.id)} style={{ background: 'none', border: 'none', color: '#B03A2E', cursor: 'pointer', fontSize: '13px' }}>
-                                ×
-                              </button>
-                            </div>
-                          </div>
-                          <div style={{ height: '8px', background: '#EDE8DC', borderRadius: '999px', overflow: 'hidden' }}>
-                            <div style={{ width: `${pct}%`, height: '100%', background: '#174A48', transition: 'width 0.3s ease' }} />
-                          </div>
-                        </div>
-                      )
-                    })}
-                  </div>
-                )}
-              </div>
-            ) : isGrowth && activeTool === 'reframe' ? (
-              /* PERSONAL TOOL 2: COGNITIVE REFRAMING (THOUGHT CHALLENGER) */
-              <div style={{ maxWidth: '580px', width: '100%', margin: 'auto', background: '#FAF8F3', borderRadius: '20px', padding: '24px', border: '1px solid rgba(23, 74, 72, 0.14)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                  <h2 style={{ fontFamily: 'Georgia, serif', fontSize: '22px', color: '#174A48', margin: 0 }}>Thought Challenger (Reframing)</h2>
-                  <button type="button" onClick={() => setActiveTool('chat')} style={{ background: 'none', border: 'none', color: '#5F6966', cursor: 'pointer', fontSize: '13px', textDecoration: 'underline' }}>Back to Chat</button>
-                </div>
-                <p style={{ fontSize: '13px', color: '#5F6966', marginBottom: '16px' }}>
-                  Jab overthinking ya self-doubt ho, apna thought yahan likhein—AI use calm aur logical tareeke se reframe karne mein madad karega.
-                </p>
-                <form onSubmit={handleRunReframe} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                  <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '13px', fontWeight: 600 }}>
-                    What negative thought is bothering you? *
-                    <textarea required rows={3} value={reframeThought} onChange={(e) => setReframeThought(e.target.value)} placeholder="e.g., Mujhe lagta hai main sab kuch ek saath handle nahi kar paungi..." style={{ padding: '10px 12px', borderRadius: '10px', border: '1px solid rgba(30,36,34,0.2)', background: '#FFFFFF', fontFamily: 'inherit' }} />
-                  </label>
-                  <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '13px', fontWeight: 600 }}>
-                    What triggered this? (Optional)
-                    <input value={reframeSituation} onChange={(e) => setReframeSituation(e.target.value)} placeholder="e.g., Upcoming exams aur business ka kaam ek saath aa gaya hai" style={{ padding: '10px 12px', borderRadius: '10px', border: '1px solid rgba(30,36,34,0.2)', background: '#FFFFFF' }} />
-                  </label>
-                  <button className="btn teal full" type="submit" disabled={chatLoading}>
-                    {chatLoading ? 'Reframing Gently...' : 'Reframe This Thought →'}
-                  </button>
-                </form>
-              </div>
-            ) : isBusiness && activeTool === 'stock' ? (
+{isGrowth && activeTool === 'habits' ? (
+    <form onSubmit={handleGenerateRoutine} style={{ maxWidth: '640px', width: '100%', margin: '8px auto', background: '#FFFFFF', borderRadius: '22px', padding: '24px', border: '1px solid rgba(23, 74, 72, 0.14)', boxShadow: '0 10px 30px rgba(17, 45, 43, 0.07)', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <span style={{ background: '#E8F4F2', color: '#174A48', fontSize: '11px', fontWeight: 700, padding: '4px 10px', borderRadius: '999px' }}>INTERACTIVE SELF-DEVELOPMENT TOOL</span>
+        <button type="button" onClick={() => setActiveTool('chat')} style={{ background: '#FAF8F3', border: '1px solid rgba(23,74,72,0.2)', borderRadius: '999px', padding: '5px 12px', fontSize: '12px', color: '#174A48', fontWeight: 600, cursor: 'pointer' }}>Back to Chat</button>
+      </div>
+      <div>
+        <h3 style={{ fontFamily: 'Georgia, serif', fontSize: '21px', margin: 0, color: '#142624' }}>Daily Habit & Routine Builder</h3>
+        <p style={{ fontSize: '13px', color: '#5F6966', margin: '4px 0 0' }}>Time-Blocked Daily Schedule & Consistency Tracker</p>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+        <div>
+          <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#1E2422', marginBottom: '6px' }}>Wake-Up Time</label>
+          <select value={habitWakeTime} onChange={(e) => setHabitWakeTime(e.target.value)} style={{ width: '100%', padding: '10px 12px', borderRadius: '10px', border: '1px solid rgba(23,74,72,0.22)', background: '#FAF8F3', fontSize: '13px' }}>
+            {['05:30 AM', '06:00 AM', '06:30 AM', '07:00 AM', '07:30 AM', '08:00 AM', '09:00 AM'].map((t) => <option key={t} value={t}>{t}</option>)}
+          </select>
+        </div>
+        <div>
+          <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#1E2422', marginBottom: '6px' }}>Target Sleep Time</label>
+          <select value={habitSleepTime} onChange={(e) => setHabitSleepTime(e.target.value)} style={{ width: '100%', padding: '10px 12px', borderRadius: '10px', border: '1px solid rgba(23,74,72,0.22)', background: '#FAF8F3', fontSize: '13px' }}>
+            {['10:00 PM', '10:30 PM', '11:00 PM', '11:30 PM', '12:00 AM', '12:30 AM'].map((t) => <option key={t} value={t}>{t}</option>)}
+          </select>
+        </div>
+      </div>
+      <div>
+        <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#1E2422', marginBottom: '8px' }}>Select Focus Habits (Pick 1 or more)</label>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+          {['Study Consistency', 'Fitness & Energy', 'Less Screen Time', 'Daily Journaling', 'Mindful Breaks'].map((habit) => {
+            const active = selectedHabits.includes(habit)
+            return (
+              <button key={habit} type="button" onClick={() => toggleFocusHabit(habit)} style={{ padding: '7px 14px', borderRadius: '999px', border: active ? '1px solid #174A48' : '1px solid rgba(23,74,72,0.2)', background: active ? '#174A48' : '#FAF8F3', color: active ? '#FFFFFF' : '#1E2422', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>
+                {active ? `✓ ${habit}` : habit}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+      <div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', fontWeight: 600, marginBottom: '6px' }}>
+          <span>Dedicated Focus Hours / Day</span>
+          <span style={{ color: '#174A48' }}>{focusHours} Hours</span>
+        </div>
+        <input type="range" min="1" max="10" value={focusHours} onChange={(e) => setFocusHours(Number(e.target.value))} style={{ width: '100%', accentColor: '#174A48' }} />
+      </div>
+      <input type="text" value={habitChallenge} onChange={(e) => setHabitChallenge(e.target.value)} placeholder="Optional: e.g., Subah uthne mein alas aata hai ya phone distraction zyada hai..." style={{ width: '100%', padding: '11px 14px', borderRadius: '10px', border: '1px solid rgba(23,74,72,0.2)', background: '#FAF8F3', fontSize: '13px', boxSizing: 'border-box' }} />
+      <button type="submit" disabled={chatLoading} style={{ width: '100%', padding: '13px', borderRadius: '12px', border: 'none', background: '#174A48', color: '#FFFFFF', fontSize: '14px', fontWeight: 700, cursor: 'pointer' }}>
+        {chatLoading ? 'Generating Routine...' : 'Generate My Routine & Add to Roadmap →'}
+      </button>
+    </form>
+  ) : isGrowth && activeTool === 'reframe' ? (
+    <form onSubmit={handleMindsetReframeSubmit} style={{ maxWidth: '640px', width: '100%', margin: '8px auto', background: '#FFFFFF', borderRadius: '22px', padding: '24px', border: '1px solid rgba(23, 74, 72, 0.14)', boxShadow: '0 10px 30px rgba(17, 45, 43, 0.07)', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <span style={{ background: '#E8F4F2', color: '#174A48', fontSize: '11px', fontWeight: 700, padding: '4px 10px', borderRadius: '999px' }}>INTERACTIVE SELF-DEVELOPMENT TOOL</span>
+        <button type="button" onClick={() => setActiveTool('chat')} style={{ background: '#FAF8F3', border: '1px solid rgba(23,74,72,0.2)', borderRadius: '999px', padding: '5px 12px', fontSize: '12px', color: '#174A48', fontWeight: 600, cursor: 'pointer' }}>Back to Chat</button>
+      </div>
+      <div>
+        <h3 style={{ fontFamily: 'Georgia, serif', fontSize: '21px', margin: 0, color: '#142624' }}>Mindset & Overthinking Reframer</h3>
+        <p style={{ fontSize: '13px', color: '#5F6966', margin: '4px 0 0' }}>CBT Thought Reframing, Stress Check & Grounding Plan</p>
+      </div>
+      <div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', fontWeight: 600, marginBottom: '6px' }}>
+          <span>Current Stress / Overthinking Level</span>
+          <span style={{ color: '#174A48' }}>{stressLevel} / 10</span>
+        </div>
+        <input type="range" min="1" max="10" value={stressLevel} onChange={(e) => setStressLevel(Number(e.target.value))} style={{ width: '100%', accentColor: '#174A48' }} />
+      </div>
+      <div>
+        <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#1E2422', marginBottom: '6px' }}>What thought is bothering you right now?</label>
+        <textarea rows={3} value={reframeThought} onChange={(e) => setReframeThought(e.target.value)} placeholder="e.g., Mujhe lag raha hai ki main exams ya future goals mein peeche reh jaungi..." style={{ width: '100%', padding: '11px 14px', borderRadius: '10px', border: '1px solid rgba(23,74,72,0.2)', background: '#FAF8F3', fontSize: '13px', boxSizing: 'border-box', fontFamily: 'inherit' }} />
+      </div>
+      <div>
+        <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#1E2422', marginBottom: '8px' }}>Is this thought a proven fact or a fear/assumption?</label>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+          {['Assumption / What-if worry', 'Past regret / Emotional hurt', 'Confirmed fact I need to solve'].map((opt) => (
+            <button key={opt} type="button" onClick={() => setThoughtType(opt)} style={{ padding: '7px 14px', borderRadius: '999px', border: thoughtType === opt ? '1px solid #174A48' : '1px solid rgba(23,74,72,0.2)', background: thoughtType === opt ? '#174A48' : '#FAF8F3', color: thoughtType === opt ? '#FFFFFF' : '#1E2422', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>
+              {opt}
+            </button>
+          ))}
+        </div>
+      </div>
+      <button type="submit" disabled={chatLoading || !reframeThought.trim()} style={{ width: '100%', padding: '13px', borderRadius: '12px', border: 'none', background: '#174A48', color: '#FFFFFF', fontSize: '14px', fontWeight: 700, cursor: 'pointer' }}>
+        {chatLoading ? 'Reframing Thought...' : 'Reframe Thought & Calm My Mind →'}
+      </button>
+    </form>
+  ) : isGrowth && activeTool === 'confidence' ? (
+    <form onSubmit={handleBuildConfidencePlan} style={{ maxWidth: '640px', width: '100%', margin: '8px auto', background: '#FFFFFF', borderRadius: '22px', padding: '24px', border: '1px solid rgba(23, 74, 72, 0.14)', boxShadow: '0 10px 30px rgba(17, 45, 43, 0.07)', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <span style={{ background: '#E8F4F2', color: '#174A48', fontSize: '11px', fontWeight: 700, padding: '4px 10px', borderRadius: '999px' }}>INTERACTIVE SELF-DEVELOPMENT TOOL</span>
+        <button type="button" onClick={() => setActiveTool('chat')} style={{ background: '#FAF8F3', border: '1px solid rgba(23,74,72,0.2)', borderRadius: '999px', padding: '5px 12px', fontSize: '12px', color: '#174A48', fontWeight: 600, cursor: 'pointer' }}>Back to Chat</button>
+      </div>
+      <div>
+        <h3 style={{ fontFamily: 'Georgia, serif', fontSize: '21px', margin: 0, color: '#142624' }}>Confidence & Goal Milestone Planner</h3>
+        <p style={{ fontSize: '13px', color: '#5F6966', margin: '4px 0 0' }}>Step-by-Step Confidence Challenges & Weekly Milestones</p>
+      </div>
+      <div>
+        <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#1E2422', marginBottom: '6px' }}>What skill or confidence goal do you want to master?</label>
+        <input type="text" value={confidenceGoal} onChange={(e) => setConfidenceGoal(e.target.value)} placeholder="e.g., Stage/presentation confidence, interview speaking, or overcoming self-doubt..." style={{ width: '100%', padding: '11px 14px', borderRadius: '10px', border: '1px solid rgba(23,74,72,0.2)', background: '#FAF8F3', fontSize: '13px', boxSizing: 'border-box' }} />
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+        <div>
+          <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#1E2422', marginBottom: '8px' }}>Target Timeline</label>
+          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+            {['7 Days', '14 Days', '30 Days'].map((t) => (
+              <button key={t} type="button" onClick={() => setConfidenceTimeline(t)} style={{ padding: '7px 12px', borderRadius: '10px', border: confidenceTimeline === t ? '1px solid #174A48' : '1px solid rgba(23,74,72,0.2)', background: confidenceTimeline === t ? '#174A48' : '#FAF8F3', color: confidenceTimeline === t ? '#FFFFFF' : '#1E2422', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>{t}</button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#1E2422', marginBottom: '8px' }}>Current Confidence (1–5)</label>
+          <div style={{ display: 'flex', gap: '6px' }}>
+            {[1, 2, 3, 4, 5].map((num) => (
+              <button key={num} type="button" onClick={() => setConfidenceRating(num)} style={{ width: '34px', height: '34px', borderRadius: '10px', border: confidenceRating === num ? '1px solid #174A48' : '1px solid rgba(23,74,72,0.2)', background: confidenceRating === num ? '#174A48' : '#FAF8F3', color: confidenceRating === num ? '#FFFFFF' : '#1E2422', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}>{num}</button>
+            ))}
+          </div>
+        </div>
+      </div>
+      <button type="submit" disabled={chatLoading || !confidenceGoal.trim()} style={{ width: '100%', padding: '13px', borderRadius: '12px', border: 'none', background: '#174A48', color: '#FFFFFF', fontSize: '14px', fontWeight: 700, cursor: 'pointer' }}>
+        {chatLoading ? 'Building Action Plan...' : 'Build My Confidence Action Plan →'}
+      </button>
+    </form>
+  ) : isBusiness && activeTool === 'stock' ? (
               /* BUSINESS TOOL 3: STOCK & INVENTORY MANAGER */
               <div style={{ maxWidth: '920px', width: '100%', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '18px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
