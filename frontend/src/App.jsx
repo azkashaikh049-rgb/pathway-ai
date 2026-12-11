@@ -981,7 +981,7 @@ export default function App() {
 
   const handleRunStrategyBuilder = async (e) => {
     e.preventDefault()
-    if (!bizType.trim() || !bizBudget.trim)
+    if (!bizType.trim() || !bizBudget.trim()
       () || !bizObjective.trim() || chatLoading) return
     const summary = `Business Strategy Builder\n• Business Type: ${bizType}\n• Budget: ${bizBudget}\n• Objective: ${bizObjective}`
     await runAiToolEndpoint(
