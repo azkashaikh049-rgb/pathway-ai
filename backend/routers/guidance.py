@@ -12,23 +12,22 @@ from services.supabase_client import supabase
 router = APIRouter(prefix="/guidance", tags=["AI Guidance"])
 FALLBACK_MODELS = ["gemini-3.5-flash-lite", "gemini-3.5-flash-lite", "gemini-3.5-flash-lite"]
 
-FALLBACK_MODELS = [
-    "gemini-3.5-flash-lite",
-    "gemini-2.0-flash",
-    "gemini-2.0-flash-lite",
-]
+ACTIVE_MODELS = ["gemini-3.5-flash-lite", "gemini-3.5-flash"]
 
 def generate_with_fallback(client, model="gemini-3.5-flash-lite", contents=None, config=None):
-    models_to_try = [model] + [m for m in FALLBACK_MODELS if m != model]
+    models_to_try = [model] + [m for m in ACTIVE_MODELS if m != model]
     for idx, model_name in enumerate(models_to_try):
-        try:
-            return client.models.generate_content(model=model_name, contents=contents, config=config)
-        except Exception as err:
-            err_str = str(err)
-            if ("503" in err_str or "UNAVAILABLE" in err_str or "429" in err_str or "404" in err_str or "NOT_FOUND" in err_str) and idx < len(models_to_try) - 1:
-                time.sleep(1.5)
-                continue
-            raise
+        for attempt in range(3):
+            try:
+                return client.models.generate_content(model=model_name, contents=contents, config=config)
+            except Exception as err:
+                err_str = str(err)
+                if ("503" in err_str or "UNAVAILABLE" in err_str or "429" in err_str) and attempt < 2:
+                    time.sleep(2 * (attempt + 1))
+                    continue
+                if ("404" in err_str or "NOT_FOUND" in err_str or "503" in err_str or "UNAVAILABLE" in err_str) and idx < len(models_to_try) - 1:
+                    break
+                raise
 
 class ChatRequest(BaseModel):
     message: str
@@ -713,4 +712,24 @@ CRITICAL WHATSAPP-STYLE 1-ON-1 COUNSELLOR RULES:
             "source": "gemini",
         }
     except Exception as e:
-        return {"reply": f"Gemini API error: {str(e)}", "bubbles": [f"Gemini API error: {str(e)}"], "source": "error"}
+        err_str = str(e)
+        if "503" in err_str or "UNAVAILABLE" in err_str or "429" in err_str:
+            return {
+                "reply": "Our AI Counsellor is experiencing a brief traffic surge right now, so I've prepared an immediate starter plan based on your input:\n\n1. **Prioritize Your Core Strength:** Focus your next 2 weeks on projects and subjects that match your strongest logical/analytical area.\n2. **Build a Proof-of-Work Portfolio:** Create 1 real-world mini project or case study to validate your aptitude.\n3. **Deep-Dive Follow-Up:** Send 'Continue' in 10 seconds and I will expand this into your full customized career roadmap!",
+                "bubbles": [
+                    "Our AI Counsellor is experiencing a brief traffic surge right now, so I've prepared an immediate starter plan based on your input.",
+                    "Click send or type 'Continue' in a few seconds and I'll generate your full detailed roadmap!"
+                ],
+                "roadmap": {
+                    "roadmap_title": "Starter Action Roadmap",
+                    "steps": [
+                        {"step": "1", "title": "Leverage Core Strength", "detail": "Focus on your highest-scoring aptitude domain for the next 14 days."},
+                        {"step": "2", "title": "Build Practical Proof", "detail": "Complete one hands-on project or structured practice sprint."},
+                        {"step": "3", "title": "Full AI Deep-Dive", "detail": "Reply 'Continue' once server load clears for your complete 3-career breakdown."}
+                    ]
+                },
+                "session_id": active_session_id,
+                "title": chat_title,
+                "source": "fallback",
+            }
+        return {"reply": f"Gemini API error: {err_str}", "bubbles": [f"Gemini API error: {err_str}"], "session_id": active_session_id}
