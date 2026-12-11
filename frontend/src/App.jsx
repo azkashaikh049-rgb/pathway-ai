@@ -301,6 +301,10 @@ export default function App() {
   const [toast, setToast] = useState('')
   const [backendStatus, setBackendStatus] = useState('Checking...')
 
+  const [counsellingMode, setCounsellingMode] = useState('text')
+  const [avatarGender, setAvatarGender] = useState('ananya')
+  const [avatarVoiceOn, setAvatarVoiceOn] = useState(true)
+  const [isSpeaking, setIsSpeaking] = useState(false)
   // Core Counsellor States
   const [activeCounsellingField, setActiveCounsellingField] = useState(null)
   // activeTool: 'chat' | 'strategy' | 'analyzer' | 'stock' | 'roleplay' | 'calculator' | 'study-planner' | 'career-gap' | 'habits' | 'reframe'
@@ -372,6 +376,18 @@ export default function App() {
   const [newHabitName, setNewHabitName] = useState('')
   const [reframeThought, setReframeThought] = useState('')
   const [reframeSituation, setReframeSituation] = useState('')
+
+  const speakAvatarText = (text) => {
+    if (!avatarVoiceOn || typeof window === 'undefined' || !('speechSynthesis' in window)) return
+    window.speechSynthesis.cancel()
+    const utter = new SpeechSynthesisUtterance(String(text || '').replace(/[*#_`]/g, ''))
+    utter.lang = 'en-IN'
+    utter.pitch = avatarGender === 'ananya' ? 1.15 : 0.92
+    utter.onstart = () => setIsSpeaking(true)
+    utter.onend = () => setIsSpeaking(false)
+    utter.onerror = () => setIsSpeaking(false)
+    window.speechSynthesis.speak(utter)
+  }
 
   const say = (m) => { setToast(m); setTimeout(() => setToast(''), 3000) }
   const nav = (id) => {
@@ -1008,6 +1024,7 @@ export default function App() {
         text: b,
       }))
       setMessages((prev) => [...prev, ...aiBubbles])
+      if (counsellingMode === 'avatar') speakAvatarText(aiBubbles.map((b) => b.text).join(' '))
 
       if (data.roadmap && Array.isArray(data.roadmap.steps) && data.roadmap.steps.length > 0) {
         setRoadmap(data.roadmap)
@@ -1125,6 +1142,9 @@ export default function App() {
 
   const hideBottomChatBar = ['stock', 'habits', 'roleplay', 'calculator'].includes(activeTool)
 
+  const mentorDisplayName = avatarGender === 'ananya' ? 'Ananya' : 'Aarav'
+  const latestAiMessage = [...messages].reverse().find((m) => m.role === 'ai')?.text
+  const avatarCaptionText = latestAiMessage || `Hello! I am ${mentorDisplayName}, your Pathway Mentor. Ask me anything below.`
   if (activeCounsellingField) {
     return (
       <div style={{
@@ -1293,6 +1313,10 @@ export default function App() {
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               <div style={{ display: 'inline-flex', background: '#E8E2D5', padding: '3px', borderRadius: '999px', fontSize: '12px' }}>
+  <button type="button" onClick={() => { setCounsellingMode('text'); setActiveTool('chat') }} style={{ border: 'none', borderRadius: '999px', padding: '5px 11px', background: counsellingMode === 'text' ? '#174A48' : 'transparent', color: counsellingMode === 'text' ? '#FFFFFF' : '#1E2422', fontWeight: 600, cursor: 'pointer' }}>Text Counselling</button>
+  <button type="button" onClick={() => { setCounsellingMode('avatar'); setActiveTool('chat') }} style={{ border: 'none', borderRadius: '999px', padding: '5px 11px', background: counsellingMode === 'avatar' ? '#174A48' : 'transparent', color: counsellingMode === 'avatar' ? '#FFFFFF' : '#1E2422', fontWeight: 600, cursor: 'pointer' }}><span style={{ color: '#D6B779' }}>●</span> Live Avatar Mentor</button>
+</div>
+              <div style={{ display: 'inline-flex', background: '#E8E2D5', padding: '3px', borderRadius: '999px', fontSize: '12px' }}>
                 <button type="button" onClick={() => setPersona('empathetic')} style={{ border: 'none', borderRadius: '999px', padding: '5px 11px', background: persona === 'empathetic' ? '#174A48' : 'transparent', color: persona === 'empathetic' ? '#FFFFFF' : '#1E2422', fontWeight: 600, cursor: 'pointer' }}>
                   Empathetic Listener
                 </button>
@@ -1308,6 +1332,48 @@ export default function App() {
           </header>
 
           <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', padding: '20px 24px' }}>
+            {counsellingMode === 'avatar' && activeTool === 'chat' && (
+  <div style={{ maxWidth: '640px', width: '100%', margin: '0 auto 16px', background: 'linear-gradient(160deg, #174A48 0%, #112D2B 100%)', borderRadius: '22px', padding: '20px', color: '#F7F5F0', boxShadow: '0 14px 36px rgba(17, 45, 43, 0.22)', border: '1px solid rgba(214, 183, 121, 0.35)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '14px' }}>
+    <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+      <span style={{ background: 'rgba(255,255,255,0.12)', padding: '4px 10px', borderRadius: '999px', fontSize: '11px', fontWeight: 700, color: '#D6B779' }}>● {isSpeaking ? 'SPEAKING...' : chatLoading ? 'THINKING...' : 'LIVE READY'}</span>
+      <div style={{ display: 'inline-flex', background: 'rgba(0,0,0,0.28)', padding: '3px', borderRadius: '999px', fontSize: '12px' }}>
+        <button type="button" onClick={() => setAvatarGender('ananya')} style={{ border: 'none', borderRadius: '999px', padding: '4px 12px', background: avatarGender === 'ananya' ? '#D6B779' : 'transparent', color: avatarGender === 'ananya' ? '#112D2B' : '#EAE6DD', fontWeight: 700, cursor: 'pointer' }}>Ananya (She)</button>
+        <button type="button" onClick={() => setAvatarGender('aarav')} style={{ border: 'none', borderRadius: '999px', padding: '4px 12px', background: avatarGender === 'aarav' ? '#D6B779' : 'transparent', color: avatarGender === 'aarav' ? '#112D2B' : '#EAE6DD', fontWeight: 700, cursor: 'pointer' }}>Aarav (He)</button>
+      </div>
+      <button type="button" onClick={() => setAvatarVoiceOn((v) => !v)} style={{ border: '1px solid rgba(214,183,121,0.4)', borderRadius: '999px', padding: '4px 10px', background: 'rgba(255,255,255,0.1)', color: '#F7F5F0', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>{avatarVoiceOn ? '🔊 On' : '🔇 Off'}</button>
+    </div>
+    <div style={{ width: '124px', height: '124px', borderRadius: '50%', border: isSpeaking ? '3px solid #D6B779' : '2px solid rgba(214, 183, 121, 0.55)', background: '#225855', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+      {avatarGender === 'ananya' ? (
+        <svg viewBox="0 0 120 120" width="116" height="116">
+          <circle cx="60" cy="60" r="58" fill="#1E4E4B" />
+          <path d="M27 56 C27 24, 93 24, 93 56 L96 112 L24 112 Z" fill="#F7F5F0" stroke="#D6B779" strokeWidth="1.8" />
+          <path d="M35 54 C35 30, 85 30, 85 54 C85 74, 74 84, 60 84 C46 84, 35 74, 35 54 Z" fill="#E8E1D3" />
+          <path d="M26 112 C34 86, 86 86, 94 112 Z" fill="#D6B779" />
+          <path d="M36 86 Q60 98 84 86 L88 112 L32 112 Z" fill="#F7F5F0" />
+          <ellipse cx="60" cy="54" rx="18" ry="21" fill="#F6CFAF" />
+          <circle cx="52" cy="53" r="2.3" fill="#1E2422" />
+          <circle cx="68" cy="53" r="2.3" fill="#1E2422" />
+          <path d={isSpeaking ? 'M54 64 Q60 70 66 64 Q60 60 54 64 Z' : 'M53 64 Q60 69 67 64'} stroke="#8C3B3B" strokeWidth="2.2" fill={isSpeaking ? '#8C3B3B' : 'none'} strokeLinecap="round" />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 120 120" width="116" height="116">
+          <circle cx="60" cy="60" r="58" fill="#1E4E4B" />
+          <path d="M24 112 C30 86, 90 86, 96 112 Z" fill="#D6B779" />
+          <ellipse cx="60" cy="54" rx="20" ry="23" fill="#EFC29C" />
+          <path d="M39 49 C39 30, 81 30, 81 49 C78 39, 42 39, 39 49 Z" fill="#1B1B1E" />
+          <circle cx="52" cy="53" r="2.3" fill="#1E2422" />
+          <circle cx="68" cy="53" r="2.3" fill="#1E2422" />
+          <path d={isSpeaking ? 'M54 64 Q60 70 66 64 Q60 60 54 64 Z' : 'M53 64 Q60 69 67 64'} stroke="#7A3535" strokeWidth="2.2" fill={isSpeaking ? '#7A3535' : 'none'} strokeLinecap="round" />
+        </svg>
+      )}
+    </div>
+    <h2 style={{ fontFamily: 'Georgia, serif', fontSize: '21px', margin: 0, color: '#FFFFFF' }}>{mentorDisplayName} · Your Pathway Mentor</h2>
+    <div style={{ width: '100%', background: 'rgba(255, 255, 255, 0.08)', border: '1px solid rgba(214, 183, 121, 0.25)', borderRadius: '14px', padding: '14px 16px', maxHeight: '150px', overflowY: 'auto' }}>
+      <div style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.08em', color: '#D6B779', marginBottom: '5px' }}>LIVE CAPTIONS</div>
+      <div style={{ fontSize: '14px', lineHeight: '1.55', color: '#F7F5F0', whiteSpace: 'pre-wrap' }}><FormatMessage text={avatarCaptionText} /></div>
+    </div>
+  </div>
+)}
             {/* BUSINESS TOOL 4: SCENARIO SIMULATOR (ROLEPLAY) */}
             {isBusiness && activeTool === 'roleplay' ? (
               <div style={{ maxWidth: '680px', width: '100%', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '16px' }}>
