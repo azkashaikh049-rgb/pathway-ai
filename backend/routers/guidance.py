@@ -1,6 +1,7 @@
 import os
 import json
 import uuid
+import time
 from datetime import date
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
@@ -9,7 +10,22 @@ from google.genai import types
 from services.supabase_client import supabase
 
 router = APIRouter(prefix="/guidance", tags=["AI Guidance"])
+FALLBACK_MODELS = ["gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.5-flash-lite"]
 
+def generate_with_fallback(client, model="gemini-3.5-flash-lite", contents=None, config=None):
+    models_to_try = [model] + [m for m in FALLBACK_MODELS if m != model]
+    last_err = None
+    for idx, model_name in enumerate(models_to_try):
+        try:
+            return client.models.generate_content(model=model_name, contents=contents, config=config)
+        except Exception as err:
+            last_err = err
+            err_str = str(err)
+            if ("503" in err_str or "UNAVAILABLE" in err_str or "429" in err_str) and idx < len(models_to_try) - 1:
+                time.sleep(1.5)
+                continue
+            raise
+    raise last_err
 
 class ChatRequest(BaseModel):
     message: str
@@ -225,7 +241,7 @@ def build_business_strategy(req: StrategyBuilderRequest):
     )
     try:
         client = genai.Client(api_key=api_key)
-        response = client.models.generate_content(
+        response = generate_with_fallback(client,
             model="gemini-3.5-flash-lite",
             contents=prompt,
             config=types.GenerateContentConfig(
@@ -272,7 +288,7 @@ def analyze_market_competitors(req: MarketAnalyzerRequest):
     )
     try:
         client = genai.Client(api_key=api_key)
-        response = client.models.generate_content(
+        response = generate_with_fallback(client,
             model="gemini-3.5-flash-lite",
             contents=prompt,
             config=types.GenerateContentConfig(
@@ -344,7 +360,7 @@ def business_scenario_roleplay(req: RoleplayRequest):
 
     try:
         client = genai.Client(api_key=api_key)
-        response = client.models.generate_content(
+        response = generate_with_fallback(client,
             model="gemini-3.5-flash-lite",
             contents=prompt,
             config=types.GenerateContentConfig(system_instruction=sys_inst),
@@ -372,7 +388,7 @@ def build_student_study_planner(req: StudyPlannerRequest):
     )
     try:
         client = genai.Client(api_key=api_key)
-        response = client.models.generate_content(
+        response = generate_with_fallback(client,
             model="gemini-3.5-flash-lite",
             contents=prompt,
             config=types.GenerateContentConfig(
@@ -422,7 +438,7 @@ def analyze_career_skill_gap(req: CareerGapRequest):
     )
     try:
         client = genai.Client(api_key=api_key)
-        response = client.models.generate_content(
+        response = generate_with_fallback(client,
             model="gemini-3.5-flash-lite",
             contents=prompt,
             config=types.GenerateContentConfig(
@@ -472,7 +488,7 @@ def cognitive_reframing_exercise(req: ReframeRequest):
     )
     try:
         client = genai.Client(api_key=api_key)
-        response = client.models.generate_content(
+        response = generate_with_fallback(client,
             model="gemini-3.5-flash-lite",
             contents=prompt,
             config=types.GenerateContentConfig(
@@ -639,7 +655,7 @@ CRITICAL WHATSAPP-STYLE 1-ON-1 COUNSELLOR RULES:
     try:
         client = genai.Client(api_key=api_key)
         full_prompt = f"{history_context}User's latest message: {req.message}"
-        response = client.models.generate_content(
+        response = generate_with_fallback(client,
             model="gemini-3.5-flash-lite",
             contents=full_prompt,
             config=types.GenerateContentConfig(
