@@ -1346,35 +1346,35 @@ export default function App() {
       {avatarGender === 'ananya' ? (
       <svg viewBox="0 0 120 120" width="116" height="116">
   <circle cx="60" cy="60" r="58" fill="#461626" />
-  {/* Full dark hair silhouette */}
-  <path d="M27 56 C27 23, 93 23, 93 56 C94 74, 90 92, 82 98 L38 98 C30 92, 26 74, 27 56 Z" fill="#181214" />
+  {/* Full dark hair top + sides */}
+  <path d="M25 56 C25 16, 95 16, 95 56 C95 76, 91 93, 83 98 L37 98 C29 93, 25 76, 25 56 Z" fill="#181214" />
   {/* Neck */}
   <rect x="52" y="72" width="16" height="18" rx="6" fill="#E8BE9A" />
   {/* Cream inner collar + Burgundy V-neck top */}
   <path d="M22 114 C28 88, 92 88, 98 114 Z" fill="#F5F1E6" />
   <path d="M22 114 C28 88, 43 88, 47 89 L60 107 L73 89 C77 88, 92 88, 98 114 Z" fill="#6E263D" />
   {/* Face */}
-  <ellipse cx="60" cy="54" rx="20" ry="23" fill="#F2C7A5" />
-  {/* Side-parted hair bangs */}
-  <path d="M39 48 C41 30, 81 30, 81 48 C77 37, 65 35, 53 38 C45 40, 41 44, 39 48 Z" fill="#181214" />
+  <ellipse cx="60" cy="55" rx="19.5" ry="22" fill="#F2C7A5" />
+  {/* Thick side-parted hair covering top forehead completely */}
+  <path d="M36 46 C36 18, 84 18, 84 46 C77 35, 64 33, 52 36 C43 38, 39 42, 36 46 Z" fill="#181214" />
   {/* Eyebrows */}
-  <path d="M45 43 Q50 40 55 43" stroke="#1E181A" strokeWidth="1.8" fill="none" strokeLinecap="round" />
-  <path d="M65 43 Q70 40 75 43" stroke="#1E181A" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+  <path d="M45 44 Q50 41 55 44" stroke="#1E181A" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+  <path d="M65 44 Q70 41 75 44" stroke="#1E181A" strokeWidth="1.8" fill="none" strokeLinecap="round" />
   {/* Eyes with white sparkle */}
-  <circle cx="50" cy="50" r="2.7" fill="#1E181A" />
-  <circle cx="49" cy="49" r="0.9" fill="#FFFFFF" />
-  <circle cx="70" cy="50" r="2.7" fill="#1E181A" />
-  <circle cx="69" cy="49" r="0.9" fill="#FFFFFF" />
+  <circle cx="50" cy="51" r="2.7" fill="#1E181A" />
+  <circle cx="49" cy="50" r="0.9" fill="#FFFFFF" />
+  <circle cx="70" cy="51" r="2.7" fill="#1E181A" />
+  <circle cx="69" cy="50" r="0.9" fill="#FFFFFF" />
   {/* Light gold glasses */}
-  <rect x="41" y="45" width="17" height="11" rx="4" fill="none" stroke="#E5D09B" strokeWidth="1.7" />
-  <rect x="62" y="45" width="17" height="11" rx="4" fill="none" stroke="#E5D09B" strokeWidth="1.7" />
-  <line x1="58" y1="50" x2="62" y2="50" stroke="#E5D09B" strokeWidth="1.7" />
+  <rect x="41" y="46" width="17" height="11" rx="4" fill="none" stroke="#E5D09B" strokeWidth="1.7" />
+  <rect x="62" y="46" width="17" height="11" rx="4" fill="none" stroke="#E5D09B" strokeWidth="1.7" />
+  <line x1="58" y1="51" x2="62" y2="51" stroke="#E5D09B" strokeWidth="1.7" />
   {/* Nose & soft blush */}
-  <path d="M60 51 L60 58 L57 58" stroke="#C5916B" strokeWidth="1.7" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-  <ellipse cx="45" cy="59" rx="4" ry="2.2" fill="#E39A94" opacity="0.7" />
-  <ellipse cx="75" cy="59" rx="4" ry="2.2" fill="#E39A94" opacity="0.7" />
+  <path d="M60 52 L60 59 L57 59" stroke="#C5916B" strokeWidth="1.7" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+  <ellipse cx="45" cy="60" rx="4" ry="2.2" fill="#E39A94" opacity="0.7" />
+  <ellipse cx="75" cy="60" rx="4" ry="2.2" fill="#E39A94" opacity="0.7" />
   {/* Smile */}
-  <path d={isSpeaking ? 'M53 65 Q60 72 67 65 Q60 61 53 65 Z' : 'M53 65 Q60 71 67 65'} stroke="#8C3546" strokeWidth="2.3" fill={isSpeaking ? '#8C3546' : 'none'} strokeLinecap="round" />
+  <path d={isSpeaking ? 'M53 66 Q60 73 67 66 Q60 62 53 66 Z' : 'M53 66 Q60 72 67 66'} stroke="#8C3546" strokeWidth="2.3" fill={isSpeaking ? '#8C3546' : 'none'} strokeLinecap="round" />
 </svg>
       ) : (
         <svg viewBox="0 0 120 120" width="116" height="116">
