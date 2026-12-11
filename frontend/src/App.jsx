@@ -1377,15 +1377,27 @@ export default function App() {
   <path d={isSpeaking ? 'M53 66 Q60 73 67 66 Q60 62 53 66 Z' : 'M53 66 Q60 72 67 66'} stroke="#8C3546" strokeWidth="2.3" fill={isSpeaking ? '#8C3546' : 'none'} strokeLinecap="round" />
 </svg>
       ) : (
-        <svg viewBox="0 0 120 120" width="116" height="116">
-          <circle cx="60" cy="60" r="58" fill="#1E4E4B" />
-          <path d="M24 112 C30 86, 90 86, 96 112 Z" fill="#D6B779" />
-          <ellipse cx="60" cy="54" rx="20" ry="23" fill="#EFC29C" />
-          <path d="M39 49 C39 30, 81 30, 81 49 C78 39, 42 39, 39 49 Z" fill="#1B1B1E" />
-          <circle cx="52" cy="53" r="2.3" fill="#1E2422" />
-          <circle cx="68" cy="53" r="2.3" fill="#1E2422" />
-          <path d={isSpeaking ? 'M54 64 Q60 70 66 64 Q60 60 54 64 Z' : 'M53 64 Q60 69 67 64'} stroke="#7A3535" strokeWidth="2.2" fill={isSpeaking ? '#7A3535' : 'none'} strokeLinecap="round" />
-        </svg>
+      <svg viewBox="0 0 120 120" width="116" height="116">
+  <circle cx="60" cy="60" r="58" fill="#1E4E4B" />
+  {/* Neck */}
+  <rect x="52" y="72" width="16" height="18" rx="6" fill="#D9A882" />
+  {/* Gold collar shirt */}
+  <path d="M22 114 C28 88, 92 88, 98 114 Z" fill="#D6B779" />
+  <path d="M47 89 L60 104 L73 89 Z" fill="#174A48" />
+  {/* Face */}
+  <ellipse cx="60" cy="55" rx="20" ry="23" fill="#EFC29C" />
+  {/* Thick styled dark hair covering full top crown */}
+  <path d="M38 48 C37 22, 83 22, 82 48 C79 36, 65 34, 52 37 C44 39, 40 43, 38 48 Z" fill="#1B1B1E" />
+  {/* Eyebrows */}
+  <path d="M45 45 Q50 42 55 45" stroke="#1B1B1E" strokeWidth="2" fill="none" strokeLinecap="round" />
+  <path d="M65 45 Q70 42 75 45" stroke="#1B1B1E" strokeWidth="2" fill="none" strokeLinecap="round" />
+  {/* Eyes */}
+  <circle cx="51" cy="52" r="2.5" fill="#1E2422" />
+  <circle cx="69" cy="52" r="2.5" fill="#1E2422" />
+  {/* Nose & Smile */}
+  <path d="M60 53 L60 59 L58 59" stroke="#C58E68" strokeWidth="1.7" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+  <path d={isSpeaking ? 'M53 65 Q60 72 67 65 Q60 61 53 65 Z' : 'M53 65 Q60 70 67 65'} stroke="#7A3535" strokeWidth="2.2" fill={isSpeaking ? '#7A3535' : 'none'} strokeLinecap="round" />
+</svg>
       )}
     </div>
     <h2 style={{ fontFamily: 'Georgia, serif', fontSize: '21px', margin: 0, color: '#FFFFFF' }}>{mentorDisplayName} · Your Pathway Mentor</h2>
