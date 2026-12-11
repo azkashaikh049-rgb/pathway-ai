@@ -305,6 +305,11 @@ export default function App() {
   const [avatarGender, setAvatarGender] = useState('ananya')
   const [avatarVoiceOn, setAvatarVoiceOn] = useState(true)
   const [isSpeaking, setIsSpeaking] = useState(false)
+  const [isSidebarOpen, setIsSidebarOpen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 768 : true))
+  const [attachedFile, setAttachedFile] = useState(null)
+  const [showProfileView, setShowProfileView] = useState(false)
+  const [allUserSessions, setAllUserSessions] = useState([])
+  const fileInputRef = useRef(null)
   // Core Counsellor States
   const [activeCounsellingField, setActiveCounsellingField] = useState(null)
   // activeTool: 'chat' | 'strategy' | 'analyzer' | 'stock' | 'roleplay' | 'calculator' | 'study-planner' | 'career-gap' | 'habits' | 'reframe'
@@ -387,6 +392,40 @@ export default function App() {
     utter.onend = () => setIsSpeaking(false)
     utter.onerror = () => setIsSpeaking(false)
     window.speechSynthesis.speak(utter)
+  }
+  const openProfileDashboard = async () => {
+    if (!user) { openAuth('login'); return }
+    setShowProfileView(true)
+    try {
+      const [sRes, fRes, gRes] = await Promise.all([
+        fetch(`${API_URL}/guidance/sessions/${user.id}/student`).then((r) => r.json()).catch(() => ({ sessions: [] })),
+        fetch(`${API_URL}/guidance/sessions/${user.id}/founder`).then((r) => r.json()).catch(() => ({ sessions: [] })),
+        fetch(`${API_URL}/guidance/sessions/${user.id}/growth`).then((r) => r.json()).catch(() => ({ sessions: [] })),
+      ])
+      setAllUserSessions([
+        ...(sRes.sessions || []).map((x) => ({ ...x, fieldLabel: 'Career & Student Guidance', fieldId: 'student' })),
+        ...(fRes.sessions || []).map((x) => ({ ...x, fieldLabel: 'Business Guidance', fieldId: 'founder' })),
+        ...(gRes.sessions || []).map((x) => ({ ...x, fieldLabel: 'Self-Development', fieldId: 'growth' })),
+      ])
+    } catch { setAllUserSessions([]) }
+  }
+
+  const handleFileAttach = (e) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = () => {
+      const content = typeof reader.result === 'string' ? reader.result.slice(0, 3500) : ''
+      setAttachedFile({ name: file.name, type: file.type, textSnippet: content })
+      say(`Attached: ${file.name}`)
+    }
+    if (file.type.startsWith('text/') || /\.(txt|md|csv|json|py|js|html)$/i.test(file.name)) {
+      reader.readAsText(file)
+    } else {
+      setAttachedFile({ name: file.name, type: file.type, textSnippet: '' })
+      say(`Attached: ${file.name}`)
+    }
+    e.target.value = ''
   }
 
   const say = (m) => { setToast(m); setTimeout(() => setToast(''), 3000) }
@@ -995,11 +1034,15 @@ export default function App() {
   }
 
   const submitMessageToCounsellor = async (textToSend) => {
-    const text = textToSend.trim()
-    if (!text || chatLoading || !activeCounsellingField) return
+    const rawText = textToSend.trim()
+    if ((!rawText && !attachedFile) || chatLoading || !activeCounsellingField) return
+    const fileNote = attachedFile ? `\n📎 Attached File: ${attachedFile.name}${attachedFile.textSnippet ? `\nFile Content:\n${attachedFile.textSnippet}` : ''}` : ''
+    const displayMsg = rawText || `Uploaded file: ${attachedFile.name}`
+    const text = `${rawText || 'Please review my attached file and guide me.'}${fileNote}`
 
     setActiveTool('chat')
-    setMessages((prev) => [...prev, { role: 'user', text }])
+    setMessages((prev) => [...prev, { role: 'user', text: attachedFile ? `${displayMsg} (📎 ${attachedFile.name})` : displayMsg }])
+    setAttachedFile(null)
     setChatInput('')
     setChatLoading(true)
 
@@ -1145,6 +1188,73 @@ export default function App() {
   const mentorDisplayName = avatarGender === 'ananya' ? 'Ananya' : 'Aarav'
   const latestAiMessage = [...messages].reverse().find((m) => m.role === 'ai')?.text
   const avatarCaptionText = latestAiMessage || `Hello! I am ${mentorDisplayName}, your Pathway Mentor. Ask me anything below.`
+  const displayUserName = user?.user_metadata?.full_name || user?.full_name || (user?.email ? user.email.split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) : 'Guest User')
+  const userInitial = (displayUserName || 'P').charAt(0).toUpperCase()
+  const totalRoadmapSteps = roadmap?.steps?.length || 0
+  const completedRoadmapSteps = roadmap?.steps?.filter((st) => st.status === 'completed').length || 0
+  const completionPct = totalRoadmapSteps > 0 ? Math.round((completedRoadmapSteps / totalRoadmapSteps) * 100) : 0
+
+  if (showProfileView && user) {
+    return (
+      <div style={{ minHeight: '100vh', background: '#F3EFE6', padding: '24px 16px', display: 'flex', justifyContent: 'center', alignItems: 'flex-start', color: '#1E2422' }}>
+        <div style={{ maxWidth: '820px', width: '100%', background: '#FFFFFF', borderRadius: '24px', padding: '28px', boxShadow: '0 10px 34px rgba(17, 45, 43, 0.08)', border: '1px solid rgba(23, 74, 72, 0.12)', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+            <button type="button" onClick={() => setShowProfileView(false)} style={{ background: 'none', border: 'none', color: '#174A48', fontSize: '14px', fontWeight: 600, cursor: 'pointer', padding: 0 }}>← Back to Chat</button>
+            <button type="button" onClick={() => { setShowProfileView(false); nav('services') }} style={{ background: '#FAF8F3', border: '1px solid #174A48', color: '#174A48', borderRadius: '999px', padding: '7px 16px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>Explore Services</button>
+          </div>
+          <div style={{ background: '#FAF8F3', borderRadius: '18px', padding: '20px', border: '1px solid rgba(23, 74, 72, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '14px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+              <div style={{ width: '56px', height: '56px', borderRadius: '50%', background: '#174A48', color: '#D6B779', fontSize: '22px', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{userInitial}</div>
+              <div>
+                <h2 style={{ fontFamily: 'Georgia, serif', fontSize: '22px', margin: 0, color: '#142624' }}>{displayUserName}</h2>
+                <div style={{ fontSize: '13px', color: '#5F6966', margin: '3px 0 6px' }}>{user.email}</div>
+                <span style={{ display: 'inline-block', background: '#E8F4F2', color: '#174A48', fontSize: '11px', fontWeight: 700, padding: '3px 10px', borderRadius: '999px' }}>Active Counseling Profile</span>
+              </div>
+            </div>
+            <button type="button" onClick={handleLogout} style={{ background: '#FFFFFF', border: '1px solid rgba(176, 58, 46, 0.35)', color: '#B03A2E', borderRadius: '10px', padding: '9px 16px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>Logout Account</button>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '14px' }}>
+            <div style={{ background: '#FAF8F3', borderRadius: '16px', padding: '18px', border: '1px solid rgba(23, 74, 72, 0.1)' }}>
+              <div style={{ fontSize: '12px', color: '#5F6966', fontWeight: 600 }}>Total Counseling Chats</div>
+              <div style={{ fontSize: '28px', fontWeight: 700, color: '#174A48', marginTop: '6px' }}>{allUserSessions.length}</div>
+            </div>
+            <div style={{ background: '#FAF8F3', borderRadius: '16px', padding: '18px', border: '1px solid rgba(23, 74, 72, 0.1)' }}>
+              <div style={{ fontSize: '12px', color: '#5F6966', fontWeight: 600 }}>Roadmap Tasks Done</div>
+              <div style={{ fontSize: '28px', fontWeight: 700, color: '#174A48', marginTop: '6px' }}>{completedRoadmapSteps}/{totalRoadmapSteps}</div>
+            </div>
+            <div style={{ background: '#FAF8F3', borderRadius: '16px', padding: '18px', border: '1px solid rgba(23, 74, 72, 0.1)' }}>
+              <div style={{ fontSize: '12px', color: '#5F6966', fontWeight: 600 }}>Overall Completion</div>
+              <div style={{ fontSize: '28px', fontWeight: 700, color: '#174A48', marginTop: '6px' }}>{completionPct}%</div>
+            </div>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px' }}>
+            <div style={{ background: '#FAF8F3', borderRadius: '18px', padding: '20px', border: '1px solid rgba(23, 74, 72, 0.1)' }}>
+              <h3 style={{ fontFamily: 'Georgia, serif', fontSize: '17px', color: '#174A48', margin: '0 0 14px' }}>Sessions by Counselor</h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '14px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Student & Career Guidance</span><strong>{allUserSessions.filter((s) => s.fieldId === 'student').length}</strong></div>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Business Guidance</span><strong>{allUserSessions.filter((s) => s.fieldId === 'founder').length}</strong></div>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Self-Development</span><strong>{allUserSessions.filter((s) => s.fieldId === 'growth').length}</strong></div>
+              </div>
+            </div>
+            <div style={{ background: '#FAF8F3', borderRadius: '18px', padding: '20px', border: '1px solid rgba(23, 74, 72, 0.1)' }}>
+              <h3 style={{ fontFamily: 'Georgia, serif', fontSize: '17px', color: '#174A48', margin: '0 0 14px' }}>Recent Activity</h3>
+              {allUserSessions.length === 0 ? <p style={{ fontSize: '13px', color: '#5F6966', margin: 0 }}>No counseling chats yet.</p> : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {allUserSessions.slice(0, 5).map((act) => (
+                    <div key={act.session_id} onClick={async () => { setShowProfileView(false); setActiveCounsellingField(act.fieldId); await fetchSessionsList(user.id, act.fieldId); await loadSessionMessages(act.session_id) }} style={{ background: '#FFFFFF', borderRadius: '10px', padding: '10px 12px', border: '1px solid rgba(23, 74, 72, 0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', cursor: 'pointer', fontSize: '13px' }}>
+                      <span style={{ fontWeight: 600, color: '#142624', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{act.title}</span>
+                      <span style={{ fontSize: '11px', color: '#6E7572', flexShrink: 0 }}>{act.fieldLabel}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+        {toast && <div className="toast" role="status">{toast}</div>}
+      </div>
+    )
+  }
   if (activeCounsellingField) {
     return (
       <div style={{
@@ -1157,16 +1267,34 @@ export default function App() {
         fontFamily: 'inherit'
       }}>
         {/* 1. LEFT DARK SIDEBAR */}
-        <aside style={{
-          width: '260px',
-          minWidth: '235px',
+       <aside style={{
+  width: isSidebarOpen ? '260px' : '0px',
+  minWidth: isSidebarOpen ? '245px' : '0px',
+  background: '#111918',
+  color: '#EAE6DD',
+  display: 'flex',
+  flexDirection: 'column',
+  padding: isSidebarOpen ? '20px 14px' : '0px',
+  borderRight: isSidebarOpen ? '1px solid rgba(255,255,255,0.08)' : 'none',
+  overflow: 'hidden',
+  opacity: isSidebarOpen ? 1 : 0,
+  transition: 'all 0.25s ease',
+  flexShrink: 0
+}}>
+          <aside style={{
+          width: isSidebarOpen ? '260px' : '0px',
+          minWidth: isSidebarOpen ? '245px' : '0px',
           background: '#111918',
           color: '#EAE6DD',
           display: 'flex',
           flexDirection: 'column',
-          padding: '20px 14px',
-          borderRight: '1px solid rgba(255,255,255,0.08)'
-        }}>
+          padding: isSidebarOpen ? '20px 14px' : '0px',
+          borderRight: isSidebarOpen ? '1px solid rgba(255,255,255,0.08)' : 'none',
+          overflow: 'hidden',
+          opacity: isSidebarOpen ? 1 : 0,
+          transition: 'all 0.25s ease',
+          flexShrink: 0
+        }}></aside>
           <div style={{ fontFamily: 'Georgia, serif', fontSize: '22px', fontWeight: 700, color: '#D6B779', marginBottom: '16px', paddingLeft: '4px' }}>
             Pathway AI
           </div>
@@ -1297,19 +1425,33 @@ export default function App() {
           >
             ← Back to Pathway
           </button>
+          {user && (
+            <button type="button" onClick={openProfileDashboard} style={{ marginTop: '10px', width: '100%', padding: '10px', borderRadius: '12px', background: 'rgba(214, 183, 121, 0.12)', border: '1px solid rgba(214, 183, 121, 0.28)', display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', textAlign: 'left' }}>
+              <div style={{ width: '34px', height: '34px', borderRadius: '50%', background: '#D6B779', color: '#111918', fontWeight: 700, fontSize: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{userInitial}</div>
+              <div style={{ overflow: 'hidden' }}>
+                <div style={{ fontSize: '13px', fontWeight: 700, color: '#FFFFFF', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{displayUserName}</div>
+                <div style={{ fontSize: '11px', color: '#D6B779', whiteSpace: 'nowrap' }}>View Profile & Progress</div>
+              </div>
+            </button>
+          )}
         </aside>
 
         {/* 2. CENTER WORKSPACE */}
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', height: '100vh', background: '#F3EFE6', minWidth: 0 }}>
           <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 24px', borderBottom: '1px solid rgba(30, 36, 34, 0.08)', gap: '12px', flexWrap: 'wrap' }}>
-            <div>
-              <div style={{ fontFamily: 'Georgia, serif', fontSize: '19px', fontWeight: 700, color: '#174A48' }}>
-                {activeService.shortLabel}
-              </div>
-              <div style={{ fontSize: '12px', color: '#6E7572' }}>
-                1-on-1 Interactive Counselling · Powered by Pathway AI
-              </div>
-            </div>
+           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+  <button type="button" onClick={() => setIsSidebarOpen((p) => !p)} title="Toggle Sidebar" style={{ width: '36px', height: '36px', borderRadius: '9px', border: '1px solid rgba(23,74,72,0.22)', background: '#FFFFFF', color: '#174A48', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M9 3v18" /></svg>
+  </button>
+  <div>
+    <div style={{ fontFamily: 'Georgia, serif', fontSize: '18px', fontWeight: 700, color: '#174A48' }}>
+      {activeService.shortLabel}
+    </div>
+    <div style={{ fontSize: '11px', color: '#6E7572' }}>
+      1-on-1 Interactive Counselling · Powered by Pathway AI
+    </div>
+  </div>
+</div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               <div style={{ display: 'inline-flex', background: '#E8E2D5', padding: '3px', borderRadius: '999px', fontSize: '12px' }}>
@@ -2079,6 +2221,8 @@ export default function App() {
                 onSubmit={handleSendChat}
                 style={{ maxWidth: '680px', margin: '0 auto', display: 'flex', alignItems: 'center', gap: '8px', background: '#FAF8F3', border: '1px solid rgba(30, 36, 34, 0.14)', borderRadius: '16px', padding: '8px 10px 8px 16px', boxShadow: '0 4px 16px rgba(0, 0, 0, 0.04)' }}
               >
+                <input ref={fileInputRef} type="file" accept=".pdf,.txt,.md,.csv,.json,.doc,.docx,image/*" onChange={handleFileAttach} style={{ display: 'none' }} />
+<button type="button" onClick={() => fileInputRef.current?.click()} title="Upload file" style={{ width: '36px', height: '36px', borderRadius: '10px', border: '1px solid rgba(23,74,72,0.2)', background: '#FFFFFF', color: '#174A48', fontSize: '16px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>📎</button>
                 <input
                   type="text"
                   value={chatInput}
@@ -2332,7 +2476,7 @@ export default function App() {
         <section className="sec soft" id="progress">
           <div className="wrap">
             <h2 className="rv">A peek at your progress</h2>
-            <p className="note rv">Sample data for demonstration only. Nothing here is real or saved.</p>
+            
             <div className="prog">
               <div className="rings">{RINGS.map(([v, l, c]) => <Ring key={l} v={v} label={l} color={c} />)}</div>
               <div className="goals rv">
@@ -2386,7 +2530,7 @@ export default function App() {
         <section className="sec lav" id="stories">
           <div className="wrap">
             <h2 className="rv">Stories from our community</h2>
-            <p className="note rv">Demo content: sample testimonials written for this prototype, not real users.</p>
+           
             <div className="quotes">
               {QUOTES.map(([n, r, q], i) => (
                 <figure className="quote rv" style={{ '--d': i * 0.12 + 's' }} key={n}>
