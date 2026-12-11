@@ -1344,17 +1344,21 @@ export default function App() {
     </div>
     <div style={{ width: '124px', height: '124px', borderRadius: '50%', border: isSpeaking ? '3px solid #D6B779' : '2px solid rgba(214, 183, 121, 0.55)', background: '#225855', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
       {avatarGender === 'ananya' ? (
-        <svg viewBox="0 0 120 120" width="116" height="116">
-          <circle cx="60" cy="60" r="58" fill="#1E4E4B" />
-          <path d="M27 56 C27 24, 93 24, 93 56 L96 112 L24 112 Z" fill="#F7F5F0" stroke="#D6B779" strokeWidth="1.8" />
-          <path d="M35 54 C35 30, 85 30, 85 54 C85 74, 74 84, 60 84 C46 84, 35 74, 35 54 Z" fill="#E8E1D3" />
-          <path d="M26 112 C34 86, 86 86, 94 112 Z" fill="#D6B779" />
-          <path d="M36 86 Q60 98 84 86 L88 112 L32 112 Z" fill="#F7F5F0" />
-          <ellipse cx="60" cy="54" rx="18" ry="21" fill="#F6CFAF" />
-          <circle cx="52" cy="53" r="2.3" fill="#1E2422" />
-          <circle cx="68" cy="53" r="2.3" fill="#1E2422" />
-          <path d={isSpeaking ? 'M54 64 Q60 70 66 64 Q60 60 54 64 Z' : 'M53 64 Q60 69 67 64'} stroke="#8C3B3B" strokeWidth="2.2" fill={isSpeaking ? '#8C3B3B' : 'none'} strokeLinecap="round" />
-        </svg>
+       <svg viewBox="0 0 120 120" width="116" height="116">
+  <circle cx="60" cy="60" r="58" fill="#1E4E4B" />
+  <path d="M32 54 C28 30, 92 30, 88 54 C91 76, 94 96, 88 108 L32 108 C26 96, 29 76, 32 54 Z" fill="#1F1B1D" />
+  <path d="M24 112 C30 86, 90 86, 96 112 Z" fill="#D6B779" />
+  <rect x="53" y="72" width="14" height="16" rx="6" fill="#E8BE9A" />
+  <ellipse cx="60" cy="54" rx="19" ry="22" fill="#F6CFAF" />
+  <path d="M40 50 C40 31, 80 31, 80 50 C76 38, 63 36, 56 42 C49 37, 43 41, 40 50 Z" fill="#1F1B1D" />
+  <path d="M41 48 C37 64, 38 84, 43 102" stroke="#1F1B1D" strokeWidth="6" strokeLinecap="round" fill="none" />
+  <path d="M79 48 C83 64, 82 84, 77 102" stroke="#1F1B1D" strokeWidth="6" strokeLinecap="round" fill="none" />
+  <path d="M48 48 Q52 46 56 48" stroke="#2B2220" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+  <path d="M64 48 Q68 46 72 48" stroke="#2B2220" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+  <circle cx="52" cy="53" r="2.3" fill="#1E2422" />
+  <circle cx="68" cy="53" r="2.3" fill="#1E2422" />
+  <path d={isSpeaking ? 'M54 64 Q60 70 66 64 Q60 60 54 64 Z' : 'M53 64 Q60 69 67 64'} stroke="#8C3B3B" strokeWidth="2.2" fill={isSpeaking ? '#8C3B3B' : 'none'} strokeLinecap="round" />
+</svg>
       ) : (
         <svg viewBox="0 0 120 120" width="116" height="116">
           <circle cx="60" cy="60" r="58" fill="#1E4E4B" />
