@@ -233,7 +233,7 @@ function AuthModal({ mode, setMode, onClose, onSuccess, recoveryTokens, clearRec
       if (!res.ok) throw new Error(data.detail || 'Authentication failed')
 
       if (signup) {
-        onSuccess({ email: data.email, id: data.user_id }, 'Account created! Welcome to Pathway.')
+        onSuccess({ email: data.email, id: data.user_id, full_name: fullName }, 'Account created! Welcome to Pathway.')
       } else {
         localStorage.setItem('pathway_token', data.access_token)
         onSuccess(data.user, 'Logged in successfully!')
@@ -319,13 +319,15 @@ export default function App() {
   const [toast, setToast] = useState('')
   const [backendStatus, setBackendStatus] = useState('Checking...')
 
-  // Collapsible Sidebar, Live Avatar Mentor & File Upload States
+  // Collapsible Sidebar, Live Avatar Mentor, File Upload & Profile View States
   const [isSidebarOpen, setIsSidebarOpen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth > 768 : true))
   const [counsellingMode, setCounsellingMode] = useState('text') // 'text' | 'avatar'
   const [avatarGender, setAvatarGender] = useState('ananya') // 'ananya' | 'aarav'
   const [avatarVoiceOn, setAvatarVoiceOn] = useState(true)
   const [isSpeaking, setIsSpeaking] = useState(false)
   const [attachedFile, setAttachedFile] = useState(null)
+  const [showProfileView, setShowProfileView] = useState(false)
+  const [allUserSessions, setAllUserSessions] = useState([])
   const fileInputRef = useRef(null)
 
   // Core Counsellor States
@@ -402,6 +404,7 @@ export default function App() {
   const say = (m) => { setToast(m); setTimeout(() => setToast(''), 3000) }
   const nav = (id) => {
     setMenu(false)
+    setShowProfileView(false)
     if (activeCounsellingField) {
       setActiveCounsellingField(null)
       window.history.pushState(null, '', '/')
@@ -411,6 +414,30 @@ export default function App() {
     }
   }
   const openAuth = (m) => { setMenu(false); setAuth(m) }
+
+  // Fetch all sessions across all 3 fields for Profile Dashboard
+  const openProfileDashboard = async () => {
+    if (!user) {
+      openAuth('login')
+      return
+    }
+    setShowProfileView(true)
+    try {
+      const [sRes, fRes, gRes] = await Promise.all([
+        fetch(`${API_URL}/guidance/sessions/${user.id}/student`).then((r) => r.json()).catch(() => ({ sessions: [] })),
+        fetch(`${API_URL}/guidance/sessions/${user.id}/founder`).then((r) => r.json()).catch(() => ({ sessions: [] })),
+        fetch(`${API_URL}/guidance/sessions/${user.id}/growth`).then((r) => r.json()).catch(() => ({ sessions: [] })),
+      ])
+      const combined = [
+        ...(sRes.sessions || []).map((x) => ({ ...x, fieldLabel: 'Career & Student Guidance', fieldId: 'student' })),
+        ...(fRes.sessions || []).map((x) => ({ ...x, fieldLabel: 'Business Guidance', fieldId: 'founder' })),
+        ...(gRes.sessions || []).map((x) => ({ ...x, fieldLabel: 'Self-Development', fieldId: 'growth' })),
+      ]
+      setAllUserSessions(combined)
+    } catch {
+      setAllUserSessions([])
+    }
+  }
 
   // Avatar Speech Output Helper
   const speakAvatarText = (text) => {
@@ -794,6 +821,7 @@ export default function App() {
 
   const loadSessionMessages = async (sessionId) => {
     setActiveTool('chat')
+    setShowProfileView(false)
     setActiveSessionId(sessionId)
     setHistoryLoading(true)
     if (window.innerWidth <= 768) setIsSidebarOpen(false)
@@ -816,6 +844,7 @@ export default function App() {
 
   const startNewChat = () => {
     setActiveTool('chat')
+    setShowProfileView(false)
     setActiveSessionId(null)
     setMessages([])
     setRoadmap(null)
@@ -831,6 +860,7 @@ export default function App() {
   const openCounsellingPage = async (fieldId) => {
     const svc = SERVICES.find((s) => s.id === fieldId) || SERVICES[0]
     setMenu(false)
+    setShowProfileView(false)
     setActiveCounsellingField(svc.id)
     setActiveTool('chat')
     setIsSidebarOpen(window.innerWidth > 768)
@@ -856,6 +886,7 @@ export default function App() {
 
   const goBackHome = () => {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel()
+    setShowProfileView(false)
     setActiveCounsellingField(null)
     window.history.pushState(null, '', '/')
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -917,6 +948,7 @@ export default function App() {
     setUser(null)
     localStorage.removeItem('pathway_user')
     localStorage.removeItem('pathway_token')
+    setShowProfileView(false)
     setActiveCounsellingField(null)
     window.history.pushState(null, '', '/')
     say('Logged out')
@@ -981,8 +1013,7 @@ export default function App() {
 
   const handleRunStrategyBuilder = async (e) => {
     e.preventDefault()
-    if (!bizType.trim() || !bizBudget.trim()
-      () || !bizObjective.trim() || chatLoading) return
+   if (!bizType.trim() || !bizBudget.trim() || !bizObjective.trim() || chatLoading) return
     const summary = `Business Strategy Builder\n• Business Type: ${bizType}\n• Budget: ${bizBudget}\n• Objective: ${bizObjective}`
     await runAiToolEndpoint(
       '/guidance/business/strategy',
@@ -991,7 +1022,7 @@ export default function App() {
       'founder'
     )
     setBizType(''); setBizBudget(''); setBizObjective('')
-  }
+  
 
   const handleRunMarketAnalyzer = async (e) => {
     e.preventDefault()
@@ -1211,6 +1242,140 @@ export default function App() {
       ? `Hello! I am ${mentorDisplayName}, your Pathway Business Mentor. Tell me about your business idea or next milestone.`
       : `Hello! I am ${mentorDisplayName}, your Pathway Self-Development Coach. What is one habit or area of life you want to improve right now?`)
 
+  // User Display Name & Initials for Sidebar Card & Profile Dashboard
+  const displayUserName =
+    user?.user_metadata?.full_name ||
+    user?.full_name ||
+    (user?.email ? user.email.split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) : 'Guest User')
+  const userInitial = (displayUserName || 'P').charAt(0).toUpperCase()
+
+  // Profile Dashboard Metrics
+  const totalRoadmapSteps = roadmap?.steps?.length || 0
+  const completedRoadmapSteps = roadmap?.steps?.filter((st) => st.status === 'completed').length || 0
+  const completionPct = totalRoadmapSteps > 0 ? Math.round((completedRoadmapSteps / totalRoadmapSteps) * 100) : 0
+  const studentCount = allUserSessions.filter((s) => s.fieldId === 'student').length
+  const founderCount = allUserSessions.filter((s) => s.fieldId === 'founder').length
+  const growthCount = allUserSessions.filter((s) => s.fieldId === 'growth').length
+
+  // PROFILE & PROGRESS FULL-SCREEN VIEW
+  if (showProfileView && user) {
+    return (
+      <div style={{ minHeight: '100vh', background: '#F3EFE6', padding: '24px 16px', display: 'flex', justifyContent: 'center', alignItems: 'flex-start', color: '#1E2422' }}>
+        <div style={{ maxWidth: '820px', width: '100%', background: '#FFFFFF', borderRadius: '24px', padding: '28px', boxShadow: '0 10px 34px rgba(17, 45, 43, 0.08)', border: '1px solid rgba(23, 74, 72, 0.12)', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          {/* Top Bar */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+            <button
+              type="button"
+              onClick={() => setShowProfileView(false)}
+              style={{ background: 'none', border: 'none', color: '#174A48', fontSize: '14px', fontWeight: 600, cursor: 'pointer', padding: 0 }}
+            >
+              ← Back to Chat
+            </button>
+            <button
+              type="button"
+              onClick={() => nav('services')}
+              style={{ background: '#FAF8F3', border: '1px solid #174A48', color: '#174A48', borderRadius: '999px', padding: '7px 16px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
+            >
+              Explore Services
+            </button>
+          </div>
+
+          {/* User Identity Card */}
+          <div style={{ background: '#FAF8F3', borderRadius: '18px', padding: '20px', border: '1px solid rgba(23, 74, 72, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '14px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+              <div style={{ width: '56px', height: '56px', borderRadius: '50%', background: '#174A48', color: '#D6B779', fontSize: '22px', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                {userInitial}
+              </div>
+              <div>
+                <h2 style={{ fontFamily: 'Georgia, serif', fontSize: '22px', margin: 0, color: '#142624' }}>{displayUserName}</h2>
+                <div style={{ fontSize: '13px', color: '#5F6966', margin: '3px 0 6px' }}>{user.email}</div>
+                <span style={{ display: 'inline-block', background: '#E8F4F2', color: '#174A48', fontSize: '11px', fontWeight: 700, padding: '3px 10px', borderRadius: '999px' }}>
+                  Active Counseling Profile
+                </span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              style={{ background: '#FFFFFF', border: '1px solid rgba(176, 58, 46, 0.35)', color: '#B03A2E', borderRadius: '10px', padding: '9px 16px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
+            >
+              Logout Account
+            </button>
+          </div>
+
+          {/* 3 Summary Stat Boxes */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '14px' }}>
+            <div style={{ background: '#FAF8F3', borderRadius: '16px', padding: '18px', border: '1px solid rgba(23, 74, 72, 0.1)' }}>
+              <div style={{ fontSize: '12px', color: '#5F6966', fontWeight: 600 }}>Total Counseling Chats</div>
+              <div style={{ fontSize: '28px', fontWeight: 700, color: '#174A48', marginTop: '6px' }}>{allUserSessions.length}</div>
+            </div>
+            <div style={{ background: '#FAF8F3', borderRadius: '16px', padding: '18px', border: '1px solid rgba(23, 74, 72, 0.1)' }}>
+              <div style={{ fontSize: '12px', color: '#5F6966', fontWeight: 600 }}>Roadmap Tasks Done</div>
+              <div style={{ fontSize: '28px', fontWeight: 700, color: '#174A48', marginTop: '6px' }}>{completedRoadmapSteps}/{totalRoadmapSteps}</div>
+            </div>
+            <div style={{ background: '#FAF8F3', borderRadius: '16px', padding: '18px', border: '1px solid rgba(23, 74, 72, 0.1)' }}>
+              <div style={{ fontSize: '12px', color: '#5F6966', fontWeight: 600 }}>Overall Completion</div>
+              <div style={{ fontSize: '28px', fontWeight: 700, color: '#174A48', marginTop: '6px' }}>{completionPct}%</div>
+            </div>
+          </div>
+
+          {/* Bottom 2 Columns: Sessions by Counselor & Recent Activity */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px' }}>
+            <div style={{ background: '#FAF8F3', borderRadius: '18px', padding: '20px', border: '1px solid rgba(23, 74, 72, 0.1)' }}>
+              <h3 style={{ fontFamily: 'Georgia, serif', fontSize: '17px', color: '#174A48', margin: '0 0 14px' }}>
+                Sessions by Counselor
+              </h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '14px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span>Student & Career Guidance</span>
+                  <strong>{studentCount}</strong>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span>Business Guidance</span>
+                  <strong>{founderCount}</strong>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span>Self-Development</span>
+                  <strong>{growthCount}</strong>
+                </div>
+              </div>
+            </div>
+
+            <div style={{ background: '#FAF8F3', borderRadius: '18px', padding: '20px', border: '1px solid rgba(23, 74, 72, 0.1)' }}>
+              <h3 style={{ fontFamily: 'Georgia, serif', fontSize: '17px', color: '#174A48', margin: '0 0 14px' }}>
+                Recent Activity
+              </h3>
+              {allUserSessions.length === 0 ? (
+                <p style={{ fontSize: '13px', color: '#5F6966', margin: 0 }}>No counseling chats yet. Start a conversation to track your progress!</p>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {allUserSessions.slice(0, 5).map((act) => (
+                    <div
+                      key={act.session_id}
+                      onClick={async () => {
+                        setActiveCounsellingField(act.fieldId)
+                        await fetchSessionsList(user.id, act.fieldId)
+                        await loadSessionMessages(act.session_id)
+                      }}
+                      style={{ background: '#FFFFFF', borderRadius: '10px', padding: '10px 12px', border: '1px solid rgba(23, 74, 72, 0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', cursor: 'pointer', fontSize: '13px' }}
+                    >
+                      <span style={{ fontWeight: 600, color: '#142624', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {act.title}
+                      </span>
+                      <span style={{ fontSize: '11px', color: '#6E7572', flexShrink: 0 }}>{act.fieldLabel}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+        {toast && <div className="toast" role="status">{toast}</div>}
+      </div>
+    )
+  }
+
   if (activeCounsellingField) {
     return (
       <div style={{
@@ -1366,6 +1531,39 @@ export default function App() {
           >
             ← Back to Pathway
           </button>
+
+          {/* BOTTOM PROFILE CARD (OPENS PROFILE & PROGRESS DASHBOARD) */}
+          {user && (
+            <button
+              type="button"
+              onClick={openProfileDashboard}
+              style={{
+                marginTop: '10px',
+                width: '100%',
+                padding: '10px',
+                borderRadius: '12px',
+                background: 'rgba(214, 183, 121, 0.12)',
+                border: '1px solid rgba(214, 183, 121, 0.28)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                cursor: 'pointer',
+                textAlign: 'left',
+              }}
+            >
+              <div style={{ width: '34px', height: '34px', borderRadius: '50%', background: '#D6B779', color: '#111918', fontWeight: 700, fontSize: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                {userInitial}
+              </div>
+              <div style={{ overflow: 'hidden' }}>
+                <div style={{ fontSize: '13px', fontWeight: 700, color: '#FFFFFF', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {displayUserName}
+                </div>
+                <div style={{ fontSize: '11px', color: '#D6B779', whiteSpace: 'nowrap' }}>
+                  View Profile & Progress
+                </div>
+              </div>
+            </button>
+          )}
         </aside>
 
         {/* 2. CENTER WORKSPACE */}
@@ -1490,6 +1688,7 @@ export default function App() {
                   </button>
                 </div>
 
+                {/* Circular Avatar Portrait — ANANYA HIJABI + AARAV */}
                 <div style={{
                   width: '124px',
                   height: '124px',
@@ -1504,16 +1703,25 @@ export default function App() {
                   transition: 'all 0.25s ease',
                 }}>
                   {avatarGender === 'ananya' ? (
+                    /* ANANYA IN ELEGANT CREAM & GOLD-TRIMMED HIJAB */
                     <svg viewBox="0 0 120 120" width="116" height="116">
                       <circle cx="60" cy="60" r="58" fill="#1E4E4B" />
-                      <path d="M30 56 C30 28, 90 28, 90 56 L92 92 L28 92 Z" fill="#1B1B1E" />
-                      <path d="M26 112 C32 88, 88 88, 94 112 Z" fill="#D6B779" />
-                      <path d="M44 90 L60 105 L76 90 Z" fill="#F7F5F0" />
-                      <rect x="52" y="72" width="16" height="18" rx="6" fill="#F2C6A0" />
-                      <ellipse cx="60" cy="54" rx="20" ry="23" fill="#F6CFAF" />
-                      <path d="M40 50 C42 34, 78 34, 80 50 C74 42, 46 42, 40 50 Z" fill="#1B1B1E" />
+                      {/* Hijab outer drape */}
+                      <path d="M27 56 C27 24, 93 24, 93 56 L96 112 L24 112 Z" fill="#F7F5F0" stroke="#D6B779" strokeWidth="1.8" />
+                      {/* Inner hijab shadow fold */}
+                      <path d="M35 54 C35 30, 85 30, 85 54 C85 74, 74 84, 60 84 C46 84, 35 74, 35 54 Z" fill="#E8E1D3" />
+                      {/* Hijab shoulder drape */}
+                      <path d="M26 112 C34 86, 86 86, 94 112 Z" fill="#D6B779" />
+                      <path d="M36 86 Q60 98 84 86 L88 112 L32 112 Z" fill="#F7F5F0" />
+                      {/* Face */}
+                      <ellipse cx="60" cy="54" rx="18" ry="21" fill="#F6CFAF" />
+                      {/* Eyebrows */}
+                      <path d="M47 47 Q52 45 56 47" stroke="#2C221E" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+                      <path d="M64 47 Q68 45 73 47" stroke="#2C221E" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+                      {/* Eyes */}
                       <circle cx="52" cy="53" r="2.3" fill="#1E2422" />
                       <circle cx="68" cy="53" r="2.3" fill="#1E2422" />
+                      {/* Warm smile / speaking mouth */}
                       <path d={isSpeaking ? 'M54 64 Q60 70 66 64 Q60 60 54 64 Z' : 'M53 64 Q60 69 67 64'} stroke="#8C3B3B" strokeWidth="2.2" fill={isSpeaking ? '#8C3B3B' : 'none'} strokeLinecap="round" />
                     </svg>
                   ) : (
@@ -2382,7 +2590,7 @@ export default function App() {
           <button onClick={() => openCounsellingPage(savedPathId)}>AI Guide</button>
           {user ? (
             <>
-              <span style={{ color: '#D6B779', fontSize: '14px', fontWeight: 500, padding: '8px 12px', display: 'inline-block' }}>{user.email}</span>
+              <button onClick={openProfileDashboard} style={{ color: '#D6B779', fontSize: '14px', fontWeight: 600 }}>{displayUserName}</button>
               <button className="btn gold sm" onClick={handleLogout}>Logout</button>
             </>
           ) : (
@@ -2634,4 +2842,5 @@ export default function App() {
       )}
     </div>
   )
+}
 }
