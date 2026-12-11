@@ -397,13 +397,53 @@ export default function App() {
   const speakAvatarText = (text) => {
     if (!avatarVoiceOn || typeof window === 'undefined' || !('speechSynthesis' in window)) return
     window.speechSynthesis.cancel()
-    const utter = new SpeechSynthesisUtterance(String(text || '').replace(/[*#_`]/g, ''))
-    utter.lang = 'en-IN'
-    utter.pitch = avatarGender === 'ananya' ? 1.15 : 0.92
-    utter.onstart = () => setIsSpeaking(true)
-    utter.onend = () => setIsSpeaking(false)
-    utter.onerror = () => setIsSpeaking(false)
-    window.speechSynthesis.speak(utter)
+    const cleanText = String(text || '').replace(/[*#`]/g, '').trim()
+    if (!cleanText) return
+
+    const runSpeak = () => {
+      const utter = new SpeechSynthesisUtterance(cleanText)
+      const voices = window.speechSynthesis.getVoices()
+
+      if (avatarGender === 'ananya') {
+        const femaleVoice =
+          voices.find((v) => /neerja|heera|zira|aria|jenny|natasha|samantha|victoria|female|woman|girl/i.test(v.name) && /en/i.test(v.lang)) ||
+          voices.find((v) => /neerja|heera|zira|aria|jenny|natasha|samantha|victoria|female|woman|girl/i.test(v.name))
+        if (femaleVoice) {
+          utter.voice = femaleVoice
+          utter.lang = femaleVoice.lang
+        } else {
+          utter.lang = 'en-IN'
+        }
+        utter.pitch = femaleVoice ? 1.08 : 1.38
+        utter.rate = 1.02
+      } else {
+        const maleVoice =
+          voices.find((v) => /prabhat|ravi|david|mark|guy|male/i.test(v.name) && /en/i.test(v.lang)) ||
+          voices.find((v) => /prabhat|ravi|david|mark|guy|male/i.test(v.name))
+        if (maleVoice) {
+          utter.voice = maleVoice
+          utter.lang = maleVoice.lang
+        } else {
+          utter.lang = 'en-IN'
+        }
+        utter.pitch = 0.92
+        utter.rate = 1.0
+      }
+
+      utter.onstart = () => setIsSpeaking(true)
+      utter.onend = () => setIsSpeaking(false)
+      utter.onerror = () => setIsSpeaking(false)
+      window.speechSynthesis.speak(utter)
+    }
+
+    if (window.speechSynthesis.getVoices().length === 0) {
+      window.speechSynthesis.onvoiceschanged = () => {
+        window.speechSynthesis.onvoiceschanged = null
+        runSpeak()
+      }
+    } else {
+      runSpeak()
+    }
   }
   const openProfileDashboard = async () => {
     if (!user) { openAuth('login'); return }
